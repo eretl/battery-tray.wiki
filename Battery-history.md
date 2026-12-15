@@ -81,13 +81,21 @@ area filled under a line in the accent colour, thinned to one point per pixel co
 week can hold a few thousand samples), with a ⚡ where charging starts (at most one per
 12 px).
 
+**Disconnected stretches** are filled in, greyed out, under the coloured lines:
+`chart_gaps` finds them between samples more than `GAP` apart, and from the last sample
+to now while the device is disconnected (to its current level if it came back after a
+gap), cut at the window's edges like `chart_runs`. Each is a straight grey line from the
+level before to the level after, with a faint grey area under it. Before a device's
+first sample nothing is drawn: that time is unknown, not a disconnection.
+
 **The mouse over the chart** (`FlyoutModel::pointer`, physical px) shows a reading: a line
 at that moment, a dot on the graph's line, and a label with the time ("14:30"; in the
 week "Tue 14:30"), a ⚡ if it was charging, and the level ("64%"). The time is rounded
 to a step no finer than a physical pixel (5 minutes on a day at 200 %, 30 on the week),
 and the clock time counts from the day's start like the axis. `chart_value` reads the
-level off the drawn runs, interpolated; in a gap there is no level, and the label shows
-only the time. Nothing is shown past now. The label sits above the dot, or below it
+level off the drawn runs, interpolated. Over a disconnected stretch the dot is grey, on
+the grey line (`gap_value`), and the label says "Not connected"; where there is no
+history at all the label shows only the time. Nothing is shown past now. The label sits above the dot, or below it
 near the top. The area that shows a reading (the plot and its axis labels) comes back
 as `FlyoutOut::chart`. `WM_MOUSEMOVE` redraws the flyout only when the mouse is or was
 over it and has moved (`chart_moved`), and `WM_MOUSELEAVE` clears the pointer.
