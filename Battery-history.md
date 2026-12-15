@@ -81,6 +81,17 @@ area filled under a line in the accent colour, thinned to one point per pixel co
 week can hold a few thousand samples), with a ⚡ where charging starts (at most one per
 12 px).
 
+**The mouse over the chart** (`FlyoutModel::pointer`, physical px) shows a reading: a line
+at that moment, a dot on the graph's line, and a label with the time ("14:30"; in the
+week "Tue 14:30"), a ⚡ if it was charging, and the level ("64%"). The time is rounded
+to a step no finer than a physical pixel (5 minutes on a day at 200 %, 30 on the week),
+and the clock time counts from the day's start like the axis. `chart_value` reads the
+level off the drawn runs, interpolated; in a gap there is no level, and the label shows
+only the time. Nothing is shown past now. The label sits above the dot, or below it
+near the top. The area that shows a reading (the plot and its axis labels) comes back
+as `FlyoutOut::chart`. `WM_MOUSEMOVE` redraws the flyout only when the mouse is or was
+over it and has moved (`chart_moved`), and `WM_MOUSELEAVE` clears the pointer.
+
 **Days** come from `calendar.rs`. `day_start` finds the local midnight of a moment from
 how it reads on the clock, correcting for a daylight saving change earlier that day, so
 a day is 23, 24 or 25 hours long as on the clock (and a midnight the clock skips starts

@@ -6,7 +6,7 @@ The flyout is the panel that opens from the tray icon. It's a Win32 window whose
 | View | Content |
 | --- | --- |
 | `Main` | Header "Battery"; one card per visible device (icon, name, pin mark, percentage, status line with time left, level bar, details chevron); footer with the update time, a hint, the settings and refresh buttons. |
-| `Details(i)` | Back button, device name and a ⚙ button (that device's settings); summary card (large percentage, status, time left); history graph of today with ‹ › to the days before, and a Day / 7 days switch; in the week a button per day to show it on its own (see [Battery history](Battery-history#the-graph)). |
+| `Details(i)` | Back button, device name and a ⚙ button (that device's settings); summary card (large percentage, status, time left); history graph of today with ‹ › to the days before, and a Day / 7 days switch; in the week a button per day to show it on its own; the mouse over the graph shows the time and level there (see [Battery history](Battery-history#the-graph)). |
 | `Settings` | Back button; *Devices*: per device a card with **Show** (switch) and an expandable **Settings** row with two groups under small headings, lines only between the groups: *Notifications* (**Low battery** level, **When fully charged** switch) and *Settings* (**Pin to tray** switch, **Tray icon** Number or Ring, **Keep tray icon when disconnected** switch, **Remove device**); a footer band with **Start with Windows** and the **update card** (see [Updater](Updater)). |
 
 ## Model, targets and actions
