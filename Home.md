@@ -20,7 +20,7 @@ works, for people who want to change it or add devices.
 | [Flyout and settings](Flyout-and-settings) | The flyout window, its views and layout, input, keyboard, scrolling, menus. |
 | [Notifications](Notifications) | Low-battery and fully-charged alerts, Windows toasts, app identity, snooze. |
 | [Accessibility](Accessibility) | Screen-reader support through a hand-written MSAA `IAccessible`. |
-| [Battery history](Battery-history) | The history file, the 24-hour graph and the time-left estimate. |
+| [Battery history](Battery-history) | The history file, the graph (24 hours, week, one day) and the time-left estimate. |
 | [Translations](Translations) | Language files and how a language is chosen. |
 | [Updater](Updater) | Manual update check and install from GitHub releases. |
 | [Settings and data](Settings-and-data) | Everything the app stores, and where. |

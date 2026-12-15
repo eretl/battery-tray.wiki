@@ -8,12 +8,13 @@ About 7,400 lines of Rust, 800 of them tests. Line counts are approximate.
 | --- | ---: | --- |
 | `main.rs` | 1,880 | Entry point, `App` state, the app window (`app_proc`), tray icons (`update_tray`, `tray_keys`, `lowest_of`, `clamp_tip`), the flyout window (`open_flyout`, `flyout_proc`, `paint_flyout`, `perform`, keyboard and mouse), settings storage, alerts (`check_alerts`), the poll worker, power use, the flyout's accessibility model. See [Architecture](Architecture). |
 | `alerts.rs` | 110 | Low-battery and fully-charged decisions (`Alerts::check`, `Alerts::snooze`), without Windows calls. See [Notifications](Notifications). |
-| `ui.rs` | 1,570 | Software renderer (`Canvas`), fonts, `Theme`, tray icon and app icon drawing, flyout layout and rendering (`render_flyout`: main, settings and details views), `FlyoutModel`, `Action`, `Target`. See [Rendering](Rendering) and [Flyout and settings](Flyout-and-settings). |
+| `ui.rs` | 1,930 | Software renderer (`Canvas`), fonts, `Theme`, tray icon and app icon drawing, flyout layout and rendering (`render_flyout`: main, settings and details views; `chart_runs` for the history chart), `FlyoutModel`, `Action`, `Span`, `Day`, `Target`. See [Rendering](Rendering) and [Flyout and settings](Flyout-and-settings). |
 | `a11y.rs` | 520 | MSAA `IAccessible` COM object written by hand (vtable, `VARIANT`, `BSTR`), `Model`/`Item`/`Provider`, `get_object`, `notify`. See [Accessibility](Accessibility). |
 | `menu.rs` | 370 | Windows 11 style popup menu with its own modal loop: `menu::show`, `Item`, `Place`. See [Flyout and settings](Flyout-and-settings#menus). |
 | `icons.rs` | 870 | Device icons from SVG files: lookup (`get`), a minimal XML and SVG path parser, a coverage rasterizer with masks and pixel snapping. See [Device icons](Device-icons). |
 | `toast.rs` | 290 | Windows notifications: app identity registration, Start menu shortcut for portable copies, `show`, `remove`, a minimal PNG writer. See [Notifications](Notifications). |
 | `updater.rs` | 270 | GitHub release check over WinHTTP, version comparison, minimal JSON field extraction, install (setup or exe swap). See [Updater](Updater). |
+| `calendar.rs` | 230 | Local calendar days for the history chart: `day_start` (daylight saving aware), `day_bounds`, `week` with weekday and date names from Windows. See [Battery history](Battery-history#the-graph). |
 | `history.rs` | 210 | `History`: sample file, recording, time-left estimate, duration text. See [Battery history](Battery-history). |
 | `tray.rs` | 180 | `NotifyIcon`: `Shell_NotifyIcon` wrapper with stable GUIDs, icon from RGBA pixels, balloon fallback, icon rectangle. |
 | `dev.rs` | 160 | Developer options, compiled only with `--features dev`. See [Build and release](Build-and-release#developer-options). |

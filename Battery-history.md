@@ -1,6 +1,6 @@
 # Battery history
 
-`history.rs` keeps a week of battery samples per device. They feed the **24-hour graph**
+`history.rs` keeps a week of battery samples per device. They feed the **history graph** (last 24 hours, the week, or one day)
 in the details view and the **time-left estimate** ("About 4 h left", "Full in 40 min")
 in the main view, the details view and the accessible names.
 
@@ -60,9 +60,32 @@ Unit tests cover a steady discharge, a charging run and too little data.
 
 ## The graph
 
-`render_details` (`ui.rs`) draws the last 24 hours of the device's samples: 0–100 % with
-gridlines at 0, 50 and 100 %, time labels "24 h ago", "12 h ago", "Now". The samples are
-split into runs at gaps (the line breaks where the device was off). The sample just
-before the window is included so the line starts at the left edge, and a connected
-device's line continues to "now". Each run is drawn as an area filled under a line in
-the level colour.
+`render_details` (`ui.rs`) draws the device's samples for a time window, 0–100 % with
+gridlines at 0, 50 and 100 %. The window is `FlyoutModel::span` (`ui::Span`), chosen with
+the **24 h | 7 days** switch in the card's header:
+
+| Span | Window | Time axis |
+| --- | --- | --- |
+| `Hours24` (when details open) | the last 24 hours | "24 h ago", "12 h ago", "Now" |
+| `Week` | the last 7 local calendar days, today included | the weekday under each day's column ("Mon"); each column is a button to that day |
+| `Day(n)` | local day `n` (0 = today, 1 = yesterday, … 6), 0:00 to 24:00 | 0:00, 6:00, 12:00, 18:00, 24:00 with gridlines |
+
+In the day chart the header shows the day's name ("Mon, December 14", or "Today") between
+‹ and › buttons that step to the day before and after, within the week. The 7 days
+segment stays selected and goes back to the week; so do Esc and Backspace.
+
+`chart_runs` turns the samples into the lines to draw: runs split at gaps (`GAP`; the line
+breaks where the device was off), a connected device's last run carried on to now, and
+each run cut exactly at the window's edges with the level there interpolated, so a day
+starts and ends at the right height. Lone points draw nothing. Each run is drawn as an
+area filled under a line in the accent colour, thinned to one point per pixel column (a
+week can hold a few thousand samples), with a ⚡ where charging starts (at most one per
+12 px).
+
+**Days** come from `calendar.rs`. `day_start` finds the local midnight of a moment from
+how it reads on the clock, correcting for a daylight saving change earlier that day, so
+a day is 23, 24 or 25 hours long as on the clock (and a midnight the clock skips starts
+the day at 1:00). `calendar::week(now)` builds `ui::Day`s, today first: start and end,
+the short weekday and the long name, from Windows (`GetDateFormatEx` with "ddd" and the
+language's month-day picture, `LOCALE_SMONTHDAY`) in the app's language
+(`i18n::locale()`), put together by the `day_label` string ("{weekday}, {date}").
