@@ -7,9 +7,10 @@ About 6,000 lines of Rust. Line counts are approximate.
 | File | Lines | Contents |
 | --- | ---: | --- |
 | `main.rs` | 1,680 | Entry point, `App` state, the app window (`app_proc`), tray icons (`update_tray`), the flyout window (`open_flyout`, `flyout_proc`, `paint_flyout`, `perform`, keyboard and mouse), settings storage, alerts (`check_alerts`), the poll worker, the flyout's accessibility model. See [Architecture](Architecture). |
-| `ui.rs` | 1,400 | Software renderer (`Canvas`), fonts, `Theme`, tray icon and app icon drawing, flyout layout and rendering (`render_flyout`: main, settings and details views), `FlyoutModel`, `Action`, `Target`. See [Rendering](Rendering) and [Flyout and settings](Flyout-and-settings). |
+| `ui.rs` | 1,300 | Software renderer (`Canvas`), fonts, `Theme`, tray icon and app icon drawing, flyout layout and rendering (`render_flyout`: main, settings and details views), `FlyoutModel`, `Action`, `Target`. See [Rendering](Rendering) and [Flyout and settings](Flyout-and-settings). |
 | `a11y.rs` | 520 | MSAA `IAccessible` COM object written by hand (vtable, `VARIANT`, `BSTR`), `Model`/`Item`/`Provider`, `get_object`, `notify`. See [Accessibility](Accessibility). |
 | `menu.rs` | 370 | Windows 11 style popup menu with its own modal loop: `menu::show`, `Item`, `Place`. See [Flyout and settings](Flyout-and-settings#menus). |
+| `icons.rs` | 870 | Device icons from SVG files: lookup (`get`), a minimal XML and SVG path parser, a coverage rasterizer with masks and pixel snapping. See [Device icons](Device-icons). |
 | `toast.rs` | 290 | Windows notifications: app identity registration, Start menu shortcut for portable copies, `show`, `remove`, a minimal PNG writer. See [Notifications](Notifications). |
 | `updater.rs` | 270 | GitHub release check over WinHTTP, version comparison, minimal JSON field extraction, install (setup or exe swap). See [Updater](Updater). |
 | `history.rs` | 210 | `History`: sample file, recording, time-left estimate, duration text. See [Battery history](Battery-history). |
@@ -34,6 +35,7 @@ See [Device add-ins](Device-add-ins).
 
 | Path | Contents |
 | --- | --- |
+| `icons/` | Device icons as SVG files, built into the exe, plus the format README. See [Device icons](Device-icons). |
 | `lang/` | One `.lang` file per language, built into the exe. See [Translations](Translations). |
 | `assets/` | `app.ico` (embedded by `build.rs`), `app-256.png`, and `make-icon.py`, which builds the `.ico` from the app's own renderer. |
 | `build.rs` | Compiles a resource file with the icon and version information (Explorer → Properties → Details) from `CARGO_PKG_VERSION`. |

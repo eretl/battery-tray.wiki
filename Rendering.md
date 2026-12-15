@@ -64,14 +64,15 @@ caution at 11–20 %, critical at 10 % or below.
 
 ## Tray icons
 
-`tray_icon(n, kind, state, theme)` draws an `n × n` icon (16, 20, 24 or 32 px, from the
-DPI) on a 16-unit grid, with stroke widths rounded to whole pixels:
+`tray_icon(n, kind, name, state, theme)` draws an `n × n` icon (16, 20, 24 or 32 px,
+from the DPI):
 
 - A device outline (mouse, headset, gamepad, keyboard, or a battery for other
   Bluetooth devices) with the **percentage written inside it**, sized to fit
-  (`fit_text`).
-- While charging, a ⚡ badge replaces part of the outline (the right ear cup, the right
-  grip) or sits in the corner with a cut-out ring.
+  (`fit_text`). The outline and the number's box come from the device's SVG icon; see
+  [Device icons](Device-icons).
+- While charging, a ⚡ replaces part of the outline (the right ear cup, the right grip)
+  or sits in the corner with a cut-out ring, as the SVG file draws it.
 - At 20 % or below (not charging), the number turns caution or critical.
 - No state: a dash, in `text2`.
 

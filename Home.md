@@ -16,6 +16,7 @@ works, for people who want to change it or add devices.
 | [Source map](Source-map) | Every source file and what it contains. |
 | [Device add-ins](Device-add-ins) | How batteries are read: the `Provider` trait, HID, Logitech HID++, SteelSeries, Bluetooth, Valve. Adding a device. |
 | [Rendering](Rendering) | The software renderer: canvas, fonts, theme colours, tray icons, app icon. |
+| [Device icons](Device-icons) | The SVG files the tray icons are drawn from, and the code that reads them. |
 | [Flyout and settings](Flyout-and-settings) | The flyout window, its views and layout, input, keyboard, scrolling, menus. |
 | [Notifications](Notifications) | Low-battery and fully-charged alerts, Windows toasts, app identity, snooze. |
 | [Accessibility](Accessibility) | Screen-reader support through a hand-written MSAA `IAccessible`. |

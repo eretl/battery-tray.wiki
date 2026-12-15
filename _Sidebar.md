@@ -5,6 +5,7 @@
 - [Source map](Source-map)
 - [Device add-ins](Device-add-ins)
 - [Rendering](Rendering)
+- [Device icons](Device-icons)
 - [Flyout and settings](Flyout-and-settings)
 - [Notifications](Notifications)
 - [Accessibility](Accessibility)
