@@ -71,8 +71,9 @@ The XML is built as a string and loaded into an `XmlDocument`; the toast is show
 `ToastNotificationManager::CreateToastNotifierWithId(AUMID)`.
 
 **Clicks** arrive while the app runs through the toast's `Activated` event, on a WinRT
-thread. The handler reads the arguments and posts `WM_APP_TOAST` to the app window
-(`wParam` = `OPEN` or `SNOOZE`, `lParam` = boxed device name). On the UI thread:
+thread. The handler puts (`OPEN` or `SNOOZE`, device name) in the `toast::ACTIVATED`
+mailbox and posts `WM_APP_TOAST` to the app window (see
+[Architecture](Architecture#threads)). On the UI thread:
 `SNOOZE` calls `Alerts::snooze`: `remind[device]` = now + 30 min; `OPEN` brings the app to the foreground
 and opens the flyout (if it isn't open already). Shown toasts are kept in a thread-local map so their event
 handlers stay registered.

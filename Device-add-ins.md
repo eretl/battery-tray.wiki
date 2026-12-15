@@ -28,7 +28,10 @@ pub trait Provider: Send {
 devices that only report a name (Bluetooth).
 
 `providers()` returns the add-ins in display order: the HID devices, then Valve
-(experimental), then Bluetooth. `poll_all` concatenates their readings. The poll worker
+(experimental), then Bluetooth. `poll_all` concatenates their readings and cleans every
+name (`clean_name`): names come from the devices (a Bluetooth device can call itself
+anything) and are keys in tab- and line-separated files and registry lists, so control
+characters become spaces, space runs collapse, and the length is capped at 100. The poll worker
 owns the providers, so they can keep state (open handles, cached values) between polls;
 they never run on the UI thread.
 
@@ -112,7 +115,7 @@ Bluetooth doesn't say whether a device is charging, so `charging` is always fals
 For Valve controllers (VID `28DE`) on USB or their wireless dongle. They don't answer
 queries; they send status reports by themselves. On `live` polls the add-in opens each
 vendor collection ("channel": the wired controller, or each dongle slot), listens up to
-1.5 s for:
+1.5 s in all (also while a device keeps sending other reports) for:
 
 - type `0x04` (status): battery percentage at byte 14;
 - type `0x03` (wireless): byte 4, 1 = disconnected, 2 = connected.

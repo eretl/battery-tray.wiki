@@ -38,6 +38,11 @@ redrawn when the icon's device changes.
 `<?…?>` and `<!…>` skipped and the five standard entities unescaped. It returns `None`
 for mismatched tags, which makes `get` fall back to the next source.
 
+Files from next to the exe are untrusted input, so the parser and renderer have limits:
+elements may nest at most 32 deep (`MAX_DEPTH`; deeper files are refused), and one
+render draws at most 4,096 elements (`MAX_DRAWN`), which also stops a mask that uses
+itself from recursing forever.
+
 `Icon::parse` reads the `viewBox` (or `width`/`height`), the `number` and
 `number-charging` rectangles (looked up by id anywhere, normally in `defs`) and
 `data-glyph`. `Node::attr` looks in the `style` attribute first (`fill:none;…`), as CSS

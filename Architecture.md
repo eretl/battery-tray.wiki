@@ -10,9 +10,15 @@
 
 The two long-lived threads only talk through messages:
 
-- **Worker → UI**: `WM_APP_READINGS` with a `Box<Vec<Reading>>` in `lParam`
-  (`post()` sends it to the hidden app window; the UI thread takes ownership with
-  `Box::from_raw`).
+- **Worker → UI**: the worker puts the readings in the `READINGS` mailbox and posts
+  `WM_APP_READINGS` (`post()`, to the hidden app window); the UI thread takes them out.
+
+**Mailboxes, not pointers.** Data for the UI thread (readings, update results, toast
+clicks) goes through a `Mailbox<T>` (a mutex-guarded queue in `main.rs`); the message
+itself carries nothing. Any program on the same desktop can post a message to our
+window; when the message carried a `Box` pointer in `lParam`, a forged one made the app
+read an address of the sender's choosing. A forged message now finds an empty mailbox
+and is ignored.
 - **UI → worker**: an `mpsc::Sender<()>` (`App::refresh_tx`). Any message wakes the worker
   early and makes that poll *live* (see below).
 
@@ -83,12 +89,12 @@ Custom messages, all `WM_APP + n`:
 
 | Message | Sent to | Meaning |
 | --- | --- | --- |
-| `WM_APP_READINGS` (+1) | app window | New readings from the worker (`lParam`: `Box<Vec<Reading>>`). |
+| `WM_APP_READINGS` (+1) | app window | New readings from the worker (in `READINGS`). |
 | `WM_APP_TRAY` (+2) | app window | Tray icon callback (`NOTIFYICON_VERSION_4`: event in `LOWORD(lParam)`, icon id in `HIWORD(lParam)`). |
 | `WM_APP_A11Y` (+3) | flyout | Raise accessibility events after a repaint (`wParam` 1 = content changed). |
 | `WM_APP_A11Y_DO` (+4) | flyout | A screen reader invoked a control (`accDoDefaultAction`); run it on the UI thread. |
-| `WM_APP_UPDATE` (+5) | app window | Updater result (`lParam`: `Box<updater::Status>`, or 0 = quit for an install). |
-| `WM_APP_TOAST` (+6) | app window | A notification was clicked (`wParam`: `toast::OPEN` or `toast::SNOOZE`; `lParam`: `Box<String>` device name). |
+| `WM_APP_UPDATE` (+5) | app window | Updater result (in `UPDATES`: a new status, or `None` = quit for an install). |
+| `WM_APP_TOAST` (+6) | app window | A notification was clicked (in `toast::ACTIVATED`: `OPEN` or `SNOOZE`, and the device name). |
 
 Timers on the app window: `THEME_TIMER` (300 ms after `WM_SETTINGCHANGE`,
 `WM_DPICHANGED`, `WM_DISPLAYCHANGE`, `WM_THEMECHANGED` or a colour change: re-read the
