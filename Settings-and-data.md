@@ -11,7 +11,7 @@ access is the manual update check (see [Updater](Updater)).
 | … → `Hidden` | `REG_SZ` | Hidden device names, one per line. | Settings → Show |
 | … → `AlertLevels` | `REG_SZ` | `name<TAB>level` lines; 0 = off. Devices not listed use 20 %. | Settings → Low battery |
 | … → `FullAlerts` | `REG_SZ` | Device names with the fully-charged notification on, one per line. | Settings → When fully charged |
-| … → `HideOffline` | `REG_SZ` | Device names whose pinned tray icon is removed while disconnected, one per line (others keep it, dimmed with a ✕). | Settings → Keep tray icon when disconnected |
+| … → `OfflineIcons` | `REG_SZ` | Lines of `name<TAB>1` (keep the pinned tray icon, dimmed with a ✕, while disconnected) or `name<TAB>0` (remove it). Devices not listed: kept for mice, headsets and keyboards, removed for others. | Settings → Keep tray icon when disconnected |
 | … → `NoAlerts` | `REG_SZ` | Old (before alert levels): names with alerts off. Read once as level 0, cleared on the next save. | — |
 | … → `TrayStyle` | `REG_SZ` | `number` (default) or `ring`. | Settings → Tray icon |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `BatteryTray` | `REG_SZ` | `"<path>\BatteryTray.exe"` | Settings → Start with Windows; the installer's task. Rewritten at each start if the exe moved. |

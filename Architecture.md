@@ -122,9 +122,11 @@ readings, `trim_memory()` returns start-up memory to Windows.
 `update_tray` decides which icons exist:
 
 - One icon per **pinned** device that is not hidden, in pin order. A pinned device that
-  is disconnected keeps its icon, drawn dimmed with a ✕ (`tray_icon_offline`), unless
-  its **Keep tray icon when disconnected** switch is off (`HideOffline`); then the icon
-  goes until the device connects again. Before the first readings a pinned icon shows
+  is disconnected keeps its icon, drawn dimmed with a ✕ (`tray_icon_offline`), if
+  `keeps_offline_icon(kind, name, offline_icons)` says so: the device's **Keep tray icon
+  when disconnected** switch if the user set it (`OfflineIcons`), else by kind: yes for
+  mice, headsets and keyboards, no for controllers, other Bluetooth devices and devices
+  no longer listed. Otherwise the icon goes until the device connects again. Before the first readings a pinned icon shows
   the generic outline, not the ✕.
 - If there are none, one **automatic** icon (key `""`) that shows the device with the
   lowest battery (`lowest()`), or an empty battery outline if nothing is connected.
@@ -135,7 +137,7 @@ icons are created in a different order. The pixels come from `ui::tray_icon` (se
 [Rendering](Rendering#tray-icons)). The tooltip lists every visible device. Windows keeps 127 UTF-16 units of it:
 `clamp_tip` drops whole lines from the end to fit (one over-long line is cut at a
 character boundary). Which devices get an icon of their own is `tray_keys(pinned, hidden,
-hide_offline, readings)`, and the device the shared icon shows is `lowest_of(readings, hidden)`; both
+offline_icons, readings)`, and the device the shared icon shows is `lowest_of(readings, hidden)`; both
 are pure and tested.
 
 Each `NotifyIcon` caches the `HICON`s it has made, by frame (`frames`): a steady icon is

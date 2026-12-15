@@ -41,7 +41,7 @@ the card.
 | `Expand(i)` | settings: Notifications and tray icon row | Open/close that device's options (one at a time); scrolls so the card is fully visible. |
 | `Alerts(i)` | settings: Low battery | Opens the level drop-down (`choose_alert_level`); saves `AlertLevels`. |
 | `FullCharge(i)` | settings: When fully charged | Toggles the device in `FullAlerts`. |
-| `KeepOffline(i)` | settings: Keep tray icon when disconnected | Toggles the device in `HideOffline` (on = not in it) and updates the tray. |
+| `KeepOffline(i)` | settings: Keep tray icon when disconnected | Stores the opposite of the device's current setting in `OfflineIcons` (the default comes from its kind, see `keeps_offline_icon`) and updates the tray. |
 | `TrayStyle` | settings: Tray icon | Opens the style drop-down (`choose_tray_style`); saves `TrayStyle` and redraws the tray icons. |
 | `Startup` | settings | Writes or removes the Run entry. |
 | `Update` | settings: update card | Check, or install what the check found (`start_update`). |
