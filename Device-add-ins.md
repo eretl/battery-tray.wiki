@@ -31,7 +31,11 @@ devices that only report a name (Bluetooth).
 (experimental), then Bluetooth. `poll_all` concatenates their readings and cleans every
 name (`clean_name`): names come from the devices (a Bluetooth device can call itself
 anything) and are keys in tab- and line-separated files and registry lists, so control
-characters become spaces, space runs collapse, and the length is capped at 100. The poll worker
+characters become spaces, space runs collapse, and the length is capped at 100. Every
+place that writes a name into such a file cleans it again (history lines,
+`save_alert_levels`, `save_offline_icons`, `ReceiverNames`), and `save_list` turns line
+breaks inside any entry into spaces, so the guarantee doesn't depend on where a name
+came from. The poll worker
 owns the providers, so they can keep state (open handles, cached values) between polls;
 they never run on the UI thread.
 
@@ -157,7 +161,8 @@ Bluetooth doesn't say whether a device is charging, so `charging` is always fals
 For Valve controllers (VID `28DE`) on USB or their wireless dongle. They don't answer
 queries; they send status reports by themselves. On `live` polls the add-in opens each
 vendor collection ("channel": the wired controller, or each dongle slot), listens up to
-1.5 s in all (also while a device keeps sending other reports) for:
+1.5 s in all (reading at most 32 reports from a channel before moving to the next, so a
+device that keeps sending other reports can't hold the loop) for:
 
 - type `0x04` (status): battery percentage at byte 14;
 - type `0x03` (wireless): byte 4, 1 = disconnected, 2 = connected.
