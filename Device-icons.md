@@ -26,7 +26,7 @@ life of the process, so changed files are picked up after a restart.
 
 | Caller | Uses |
 |---|---|
-| `ui::tray_icon` | `render` for the shapes, `number_box` for where the percentage goes (number style); `render` at a smaller size inside the ring (ring style). Used for tray icons and the notification image. |
+| `ui::tray_icon` | `render_pulse` for the shapes (with the ⚡ faded for the charging pulse), `number_box` for where the percentage goes (number style); `render_pulse(…, ring = true)` at a smaller size inside the ring (ring style). Used for tray icons and the notification image. |
 | `ui::device_glyph` | `glyph`: the Segoe Fluent Icons character (`data-glyph`) drawn next to the device in the flyout, settings and details. |
 
 `TrayEntry::drawn` includes the device name (and the tray style), so a pinned device with its own icon file is
@@ -60,6 +60,11 @@ icon. The `viewBox` is scaled to fit, keeping its aspect.
 - Fills: non-zero or even-odd winding, 4 × 4 samples per pixel (`cover`). Strokes: the
   distance to each segment, 4 × 4 samples (`cover_stroke`); butt-ish caps, no joins.
 - `class="idle"` / `class="charging"`: elements skipped in the other state.
+- `class="number"` / `class="ring"`: elements skipped in the other style, if the icon
+  has any `ring` elements (`has_ring`); without them the ring style uses the outline.
+- `render_pulse(n, charging, amount, ring)`: draws once with and once without the
+  `charging` elements (`skip_charging`) and mixes them by `amount`, so the ⚡ (and the
+  cuts made for it) fade in and out.
 - `mask="url(#id)"`: the mask's children are drawn with their colours' luminance
   (`paint`: `white`, `black`, `#rgb`, `#rrggbb`, `currentColor` as white), and the
   element's layer is multiplied by it. A `<mask>` is not drawn where it is defined.
@@ -80,7 +85,7 @@ level colour when low.
 `icons::tests`:
 
 - every built-in icon parses, has a glyph and number boxes, draws something at 16–32 px,
-  and looks different while charging;
+  looks different while charging, has a ring drawing, and pulses;
 - path commands (relative, implicit lines, packed numbers, arcs);
 - masks, the charging class, the glyph and number box on a small hand-written SVG;
 - device names as file names.

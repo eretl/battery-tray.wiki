@@ -71,7 +71,8 @@ Custom messages, all `WM_APP + n`:
 Timers on the app window: `THEME_TIMER` (300 ms after `WM_SETTINGCHANGE`,
 `WM_DPICHANGED`, `WM_DISPLAYCHANGE`, `WM_THEMECHANGED` or a colour change: re-read the
 theme and redraw), `DEVCHANGE_TIMER` (1.5 s after `WM_DEVICECHANGE`: refresh, so a
-device that was just plugged in has time to start).
+device that was just plugged in has time to start), `PULSE_TIMER` (every 100 ms while
+a tray icon shows a charging device: the charging pulse, see [Tray icons](#tray-icons)).
 On the flyout: `ANIM_TIMER` (open animation).
 
 ## What happens when readings arrive
@@ -98,9 +99,24 @@ readings, `trim_memory()` returns start-up memory to Windows.
 
 Each icon's identity is a GUID derived from the exe path and the device name
 (`tray::stable_guid`), so Windows keeps each device's "show in taskbar" setting even when
-icons are created in a different order. Icons are redrawn only when their state, the
-theme or the DPI changed (`TrayEntry::drawn`). The pixels come from `ui::tray_icon`
-(see [Rendering](Rendering#tray-icons)). The tooltip lists every visible device.
+icons are created in a different order. Icons are redrawn only when what they show
+changed: device, state, style, pulse step, theme or DPI (`TrayEntry::drawn`). The pixels
+come from `ui::tray_icon` (see [Rendering](Rendering#tray-icons)). The tooltip lists every
+visible device.
+
+`NotifyIcon::set` sends `NIM_MODIFY` only when the icon or tooltip changed, and always
+with `NIF_TIP | NIF_SHOWTIP`: with `NOTIFYICON_VERSION_4` an update without
+`NIF_SHOWTIP` turns the standard tooltip off, which an icon-only change (a style switch,
+a pulse frame) used to do.
+
+**Charging pulse.** While any tray icon shows a charging device and Windows' *Animation
+effects* are on (`animations_enabled`, `SPI_GETCLIENTAREAANIMATION`), `update_tray`
+starts `PULSE_TIMER`; otherwise it stops it and icons are drawn steady. Each tick,
+`pulse_tick` takes a cosine over `PULSE_MS` (2.4 s) from `GetTickCount64`, quantised to
+`PULSE_STEPS` (16) steps, and calls `update_tray` only when the step changed; only icons
+of charging devices include the step in their `drawn` key, so only they are redrawn.
+Turning animations off in Windows sends `WM_SETTINGCHANGE`, which runs `update_tray`
+through `THEME_TIMER` and stops the pulse.
 
 Left-click (`NIN_SELECT`) or Enter on a focused icon (`NIN_KEYSELECT`) toggles the
 flyout (`toggle_flyout`), anchored at that icon. Right-click (`WM_CONTEXTMENU`) opens the

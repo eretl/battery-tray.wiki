@@ -64,7 +64,7 @@ caution at 11–20 %, critical at 10 % or below.
 
 ## Tray icons
 
-`tray_icon(n, kind, name, state, style, theme)` draws an `n × n` icon (16, 20, 24 or
+`tray_icon(n, kind, name, state, style, pulse, theme)` draws an `n × n` icon (16, 20, 24 or
 32 px, from the DPI) in one of two styles (`TrayStyle`, chosen in Settings → Tray icon).
 `TrayStyle::Number`, the default:
 
@@ -72,8 +72,10 @@ caution at 11–20 %, critical at 10 % or below.
   Bluetooth devices) with the **percentage written inside it**, sized to fit
   (`fit_text`). The outline and the number's box come from the device's SVG icon; see
   [Device icons](Device-icons).
-- While charging, a ⚡ replaces part of the outline (the right ear cup, the right grip)
-  or sits in the corner with a cut-out ring, as the SVG file draws it.
+- While charging, a ⚡ replaces part of the outline (the top of the mouse, the right ear
+  cup, the right grip) or sits in the corner with a cut-out ring, as the SVG file draws
+  it. It pulses: `pulse` (0–1, from the charging pulse; 1 = steady) fades it between
+  20 % and 100 % (`Icon::render_pulse`).
 - At 20 % or below (not charging), the number turns caution or critical.
 - No state: a dash, in `text2`.
 
@@ -83,11 +85,14 @@ caution at 11–20 %, critical at 10 % or below.
   24, 4 at 32), on the icon's edge. Its track is the ink at 30 % opacity; the filled part
   (`Canvas::arc`) runs clockwise from 12 o'clock over `level` % of the circle, with round
   ends, in the ink or, at 20 % or below, the caution or critical colour.
-- Inside, after a 1–2 px gap, the device's SVG icon is drawn at the remaining size,
-  without the number; while charging it shows its ⚡ as in the number style.
-- No state: only the track and the outline, in `text2`.
+- Inside, after a 1–2 px gap, the icon's ring drawing (`class="ring"`: a filled
+  silhouette with cut-out details, readable at 10 px) is drawn at the remaining size;
+  icons without one use their outline. While charging, a large ⚡ takes its place.
+- While charging, the filled part pulses between 40 % and 100 % opacity.
+- No state: only the track and the silhouette, in `text2`.
 
-The notification image (`check_alerts`) uses the same style as the tray.
+The notification image (`check_alerts`) uses the same style as the tray, without pulse.
+`Canvas::bolt` and the icons' ⚡ share one bolt shape.
 
 `tray::hicon_from_rgba` turns the pixels into an `HICON` (32-bit with alpha).
 
