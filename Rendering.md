@@ -120,6 +120,13 @@ caution at 11–20 %, critical at 10 % or below.
 The notification image (`check_alerts`) uses the same style as the tray, without pulse.
 `Canvas::bolt` and the icons' ⚡ share one bolt shape.
 
+**Disconnected pinned devices** (`tray_icon_offline(n, kind, name, style, theme)`): the
+device drawn at 40 % of the ink (`OFFLINE_DIM`), with a ✕ at full ink (`Canvas::cross`:
+one 12-point polygon, bars `round(0.1 n)` px, at least 2). Number style: the ✕ takes the
+number's place. Ring style: the faded track and silhouette, and the ✕ as a badge in the
+bottom-right corner, cut free of the ring under it. A device that is no longer listed at
+all gets the generic outline with the ✕.
+
 `tray::hicon_from_rgba` turns the pixels into an `HICON` (32-bit with alpha).
 
 ## App icon
