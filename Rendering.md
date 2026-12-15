@@ -1,0 +1,93 @@
+# Rendering
+
+All pixels (tray icons, the flyout, menus, notification icons, the app icon) are drawn
+by `ui.rs` on the CPU. There is no GDI drawing, Direct2D or UI framework. This keeps the
+exe small and the look identical on every machine, at any DPI.
+
+## Canvas
+
+`ui::Canvas` is a `w × h` buffer of straight-alpha `Rgba` (`[f32; 4]`) pixels:
+
+| Method | Draws |
+| --- | --- |
+| `rect(x, y, w, h, r, c)` | Antialiased rounded rectangle (radius `r`; 0 = square). |
+| `ring(x, y, w, h, r, t, c)` | Rounded-rectangle outline of thickness `t`. |
+| `poly(pts, c, erase)` | Antialiased polygon (scanline coverage); `erase` cuts it out instead. |
+| `bolt(…)` | The ⚡ charging bolt, with a cut-out border. |
+| `text(font, size, x, baseline, s, c)` → width | A line of text. `text_right` aligns to a right edge. |
+| `glyph(ch, size, cx, cy, c)` | One Segoe Fluent Icons glyph, centred. |
+| `fill(c)` | Whole canvas. |
+| `composite(src, sy, dy, h)` | Copies rows of another canvas (used for scrolling lists). |
+| `to_bgra_premul()` / `to_rgba()` | Output: premultiplied BGRA for the flyout and menus (`blit_bgra`: a 32-bit DIB section, `BitBlt`), RGBA for icons and PNGs. |
+
+Everything takes physical-pixel floats; callers multiply logical sizes by the DPI scale
+`s`. Antialiasing is by coverage, so shapes stay crisp at 100 % and smooth at 150 %.
+
+## Fonts
+
+`ui::fonts()` loads, once, by memory-mapping the files in `C:\Windows\Fonts`:
+
+| Font | Files tried | Used for |
+| --- | --- | --- |
+| `regular` | `SegUIVar.ttf` (Segoe UI Variable) → `segoeui.ttf` → `arial.ttf` | Body text. On the variable font: weight 400, optical size 10.5. |
+| `semibold` | the same variable font at weight 600, or `seguisb.ttf` | Titles, percentages. |
+| `icons` | `SegoeIcons.ttf` (Segoe Fluent Icons, Windows 11) → `segmdl2.ttf` (MDL2, Windows 10) | All icons, by code point (`E713` settings, `E72C` refresh, `EA8F` bell…). |
+| CJK fallback | `msyh.ttc` (Microsoft YaHei), on first use | Characters the UI font lacks (Chinese). |
+
+Text is shaped simply: one glyph per character with kerning, no complex scripts.
+`measure` gives a string's width and `ellipsize` shortens it with "…" to fit.
+
+## Theme
+
+`ui::Theme` is the palette for one surface: text (three levels: `text`, `text2`,
+`text3`), card fill and stroke, divider, footer, hover and press fills, accent and
+on-accent, focus ring, caution and critical colours, and the acrylic tint and fallback
+background. `ui::theme(dark, accent)` builds it from WinUI's colour tokens.
+
+`main.rs` reads the system settings into `SysTheme` (`read_theme`: registry values for
+apps and taskbar light/dark mode, "accent colour on Start and taskbar", and the accent
+palette from `HKCU\…\Explorer\Accent`), and derives:
+
+- **`tray_theme`** for tray icons: follows the *taskbar's* mode, tinted with the accent
+  (AccentLight2 on a dark taskbar, AccentLight3 on an accent-coloured one, AccentDark2 on
+  a light one). `readable()` moves a colour towards white or black only as far as
+  needed for 4.5:1 contrast against the taskbar.
+- **`flyout_theme`** for the flyout and menus: follows the *apps* mode, with an
+  accent-tinted backdrop when the taskbar shows the accent colour, like Windows' own
+  taskbar flyouts.
+
+The theme is re-read on `WM_SETTINGCHANGE` and similar messages (see
+[Architecture](Architecture#messages)) and after every poll.
+
+`level_color` picks the bar and number colour: accent when charging or above 20 %,
+caution at 11–20 %, critical at 10 % or below.
+
+## Tray icons
+
+`tray_icon(n, kind, state, theme)` draws an `n × n` icon (16, 20, 24 or 32 px, from the
+DPI) on a 16-unit grid, with stroke widths rounded to whole pixels:
+
+- A device outline (mouse, headset, gamepad, keyboard, or a battery for other
+  Bluetooth devices) with the **percentage written inside it**, sized to fit
+  (`fit_text`).
+- While charging, a ⚡ badge replaces part of the outline (the right ear cup, the right
+  grip) or sits in the corner with a cut-out ring.
+- At 20 % or below (not charging), the number turns caution or critical.
+- No state: a dash, in `text2`.
+
+`tray::hicon_from_rgba` turns the pixels into an `HICON` (32-bit with alpha).
+
+## App icon
+
+`app_icon(n)` draws the application icon (green battery with a bolt), used for the
+exe's icon resource and as the notifications' app icon (`toast::register` writes it as a
+96 px PNG). `assets/make-icon.py` builds `assets/app.ico` from a `dev` build's
+`--render-app-icon` output; `build.rs` embeds it.
+
+## Flyout rendering
+
+`render_flyout(canvas, s, theme, acrylic, model) -> FlyoutOut` draws the whole flyout
+for a `FlyoutModel` and returns the clickable `targets` and the list's scroll limits. It
+is a pure function of the model: the window code builds the model from `App`, renders,
+blits, and keeps the targets for hit-testing and keyboard focus. See
+[Flyout and settings](Flyout-and-settings).

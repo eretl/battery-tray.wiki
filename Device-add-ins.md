@@ -1,0 +1,161 @@
+# Device add-ins
+
+Everything that reads a battery lives in `src/devices/`. The rest of the app only sees
+`Reading`s.
+
+## Types
+
+```rust
+pub struct State { pub level: u8, pub charging: bool }   // level 0..=100
+
+pub enum Kind { Mouse, Headset, Gamepad, Keyboard, Bluetooth }  // picks the icon
+
+pub struct Reading {
+    pub kind: Kind,
+    pub name: String,          // shown, and the key for all per-device settings
+    pub state: Option<State>,  // None = known but not connected / switched off
+}
+
+pub trait Provider: Send {
+    /// `live`: may wake wireless devices for a fresh value
+    /// (at most about once a minute, or after a device change / manual refresh).
+    fn poll(&mut self, live: bool) -> Vec<Reading>;
+}
+```
+
+`Kind::from_name` guesses the kind from a name ("controller", "xbox" → gamepad;
+"headset", "buds", "arctis" → headset; "mouse" → mouse; "keyboard" → keyboard), for
+devices that only report a name (Bluetooth).
+
+`providers()` returns the add-ins in display order: the HID devices, then Valve
+(experimental), then Bluetooth. `poll_all` concatenates their readings. The poll worker
+owns the providers, so they can keep state (open handles, cached values) between polls;
+they never run on the UI thread.
+
+## HID add-in (`hid.rs`)
+
+Most USB dongles are HID devices. A device is described by a `HidSpec`:
+
+```rust
+pub struct HidSpec {
+    pub name: &'static str,     // display name and settings key: keep it stable
+    pub kind: Kind,
+    pub vid: u16,               // USB vendor ID
+    pub pid: u16,               // USB product ID (of the receiver/dongle)
+    pub interface: i32,         // which HID collection to open:
+    pub usage_page: u16,        //   interface number, top-level usage page
+    pub usage: u16,             //   and usage
+    pub read: fn(&HidDevice) -> Option<State>,  // None = off / not connected
+}
+```
+
+`Hid` reads every spec in `HID_DEVICES` on every poll (it ignores `live`: these queries
+are cheap):
+
+- **Opening** is the expensive part, so each spec's device path is cached. A poll first
+  tries `open_path` with the cached path; only if that fails does it enumerate, and then
+  only that VID/PID (`add_devices(vid, pid)`, with hidapi's global discovery disabled).
+- A spec that isn't found still produces a reading, with `state: None`, so the device
+  stays listed as "Not connected" (and keeps its settings and pin).
+- The opened `HidDevice` is passed to `read` and closed after the poll.
+
+### Logitech (`logitech.rs`)
+
+`hidpp20_battery(dev, index)` speaks HID++ 2.0 to the device at `index` on a receiver
+(LIGHTSPEED, Unifying or Bolt; 1 = first paired device), over the receiver's long-report
+collection (interface 2, usage page FF00, usage 02; reports of 20 bytes, ID `0x11`):
+
+1. `root.getFeature(0x1000)`: `11 <index> 00 0A 10 00`. The reply's byte 4 is the index
+   of the *Battery Level Status* feature (0 = not supported).
+2. Call function 0 of that feature: `11 <index> <feature> 0A`. Reply byte 4 is the level
+   in percent, byte 6 the status (0 = discharging, 1–3 = recharging / almost full / full).
+
+Replies are matched on device index, feature and software ID (`0x0A`, low nibble of byte
+3). An error reply (feature `0xFF`), for example when the mouse is asleep or off, means
+`None`. Each request waits up to 1.5 s.
+
+Entry: `G305` (receiver `046D:C53F`, device index 1).
+
+Newer devices may only have feature `0x1004` (Unified Battery), which reports the level
+differently; it's not implemented yet.
+
+### SteelSeries (`steelseries.rs`)
+
+The Arctis Nova dongle answers a status command on its vendor collection (interface 3,
+usage page FFC0): write a 64-byte report `00 B0 00 …`, read the reply
+`B0 ?? <level> <status> …`, where status 0 = headset off, 1 = charging, 3 = on battery.
+
+Entry: `ARCTIS_NOVA_7X_GEN2` (`1038:229E`).
+
+## Bluetooth add-in (`bluetooth.rs`)
+
+Lists every **paired** Bluetooth device that Windows has a battery level for, with no
+configuration:
+
+- **Device list and cached level**: SetupAPI enumerates the Bluetooth device class
+  (`GUID_DEVCLASS_BLUETOOTH`) and reads each device's properties: friendly name,
+  `DEVPKEY_Device_IsConnected`, and Windows' battery property
+  (`{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2`). Paired but disconnected devices appear
+  with `state: None`.
+- **Live level** (`live` polls only): Bluetooth LE devices with the standard Battery
+  Service (`0x180F`) are read over the air through the GATT API
+  (`BluetoothGATTGetCharacteristicValue` on Battery Level `0x2A19` with
+  `FORCE_READ_FROM_DEVICE`). The Battery Service is its own device interface; its parent
+  device node (`CM_Get_Parent`) is the Bluetooth device, which is how the value is
+  matched to the device list. Windows' cached property can be
+  hours old; the live value is preferred and kept until the next live poll.
+
+Bluetooth doesn't say whether a device is charging, so `charging` is always false.
+
+## Valve add-in (`valve.rs`, experimental)
+
+For Valve controllers (VID `28DE`) on USB or their wireless dongle. They don't answer
+queries; they send status reports by themselves. On `live` polls the add-in opens each
+vendor collection ("channel": the wired controller, or each dongle slot), listens up to
+1.5 s for:
+
+- type `0x04` (status): battery percentage at byte 14;
+- type `0x03` (wireless): byte 4, 1 = disconnected, 2 = connected.
+
+Reports start `01 00 <type>` (an optional report-ID byte in front is skipped). This is the
+layout the Linux `hid-steam` driver documents for the original Steam Controller; it has
+**not** been tested with hardware, and newer controllers may differ. A channel that
+says nothing keeps its previous value; slots that never reported are left out. Between
+live polls the last readings are returned. The parser has unit tests.
+
+## Adding a device
+
+1. **Find out how it reports its battery** with [hid-probe](hid-probe): the VID/PID, the
+   vendor-specific collection, and the report or command that carries the level. Other
+   open-source projects for the device (Linux drivers, HeadsetControl, Solaar,
+   OpenRGB…) often document the protocol.
+2. **A HID device**: add a `HidSpec` and a `read` function, usually in a file named after
+   the vendor:
+
+   ```rust
+   pub const G502_LIGHTSPEED: HidSpec = HidSpec {
+       name: "Logitech G502 Lightspeed",
+       kind: Kind::Mouse,
+       vid: 0x046D,
+       pid: 0xC539,
+       interface: 2,
+       usage_page: 0xFF00,
+       usage: 0x02,
+       read: |dev| hidpp20_battery(dev, 1),
+   };
+   ```
+
+   and list it in `HID_DEVICES` in `devices/mod.rs`. `read` gets the opened collection.
+   It should finish in well under a second and return `None` when the device is off.
+3. **Anything else** (another API, a list of devices that changes, devices that only
+   broadcast): implement `Provider` in a new file and add it to `providers()`.
+4. Check it with a `dev` build: `cargo run --release --features dev -- --print` prints
+   all readings (see [Build and release](Build-and-release#developer-options)).
+5. Add the device to the README's *Supported devices* table.
+
+### What can't be supported
+
+A device whose dongle only exposes standard collections (keyboard, mouse, consumer
+control) doesn't send its battery level to the PC at all. Logitech's basic C542 "Wireless
+Receiver" (M185, M190…) is an example: `hid-probe` shows only usage page `0001`
+collections, which Windows keeps to itself anyway.

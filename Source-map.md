@@ -1,0 +1,56 @@
+# Source map
+
+About 6,000 lines of Rust. Line counts are approximate.
+
+## The app (`src/`)
+
+| File | Lines | Contents |
+| --- | ---: | --- |
+| `main.rs` | 1,680 | Entry point, `App` state, the app window (`app_proc`), tray icons (`update_tray`), the flyout window (`open_flyout`, `flyout_proc`, `paint_flyout`, `perform`, keyboard and mouse), settings storage, alerts (`check_alerts`), the poll worker, the flyout's accessibility model. See [Architecture](Architecture). |
+| `ui.rs` | 1,400 | Software renderer (`Canvas`), fonts, `Theme`, tray icon and app icon drawing, flyout layout and rendering (`render_flyout`: main, settings and details views), `FlyoutModel`, `Action`, `Target`. See [Rendering](Rendering) and [Flyout and settings](Flyout-and-settings). |
+| `a11y.rs` | 520 | MSAA `IAccessible` COM object written by hand (vtable, `VARIANT`, `BSTR`), `Model`/`Item`/`Provider`, `get_object`, `notify`. See [Accessibility](Accessibility). |
+| `menu.rs` | 370 | Windows 11 style popup menu with its own modal loop: `menu::show`, `Item`, `Place`. See [Flyout and settings](Flyout-and-settings#menus). |
+| `toast.rs` | 290 | Windows notifications: app identity registration, Start menu shortcut for portable copies, `show`, `remove`, a minimal PNG writer. See [Notifications](Notifications). |
+| `updater.rs` | 270 | GitHub release check over WinHTTP, version comparison, minimal JSON field extraction, install (setup or exe swap). See [Updater](Updater). |
+| `history.rs` | 210 | `History`: sample file, recording, time-left estimate, duration text. See [Battery history](Battery-history). |
+| `tray.rs` | 180 | `NotifyIcon`: `Shell_NotifyIcon` wrapper with stable GUIDs, icon from RGBA pixels, balloon fallback, icon rectangle. |
+| `dev.rs` | 160 | Developer options, compiled only with `--features dev`. See [Build and release](Build-and-release#developer-options). |
+| `i18n.rs` | 100 | `strings!` macro generating `Strings`, language file loading and selection, `tr()`. See [Translations](Translations). |
+
+### `src/devices/`
+
+| File | Lines | Contents |
+| --- | ---: | --- |
+| `mod.rs` | 80 | `State`, `Kind`, `Reading`, the `Provider` trait, `HID_DEVICES`, `providers()`, `poll_all()`. |
+| `hid.rs` | 75 | `HidSpec` (a device description) and the `Hid` provider that opens and reads them. |
+| `logitech.rs` | 50 | HID++ 2.0 battery query (`hidpp20_battery`) and the G305 entry. |
+| `steelseries.rs` | 35 | Arctis Nova status query and the Arctis Nova 7X Gen 2 entry. |
+| `bluetooth.rs` | 225 | All paired Bluetooth devices: Windows' cached battery property, plus live GATT reads. |
+| `valve.rs` | 155 | Experimental Valve controller provider (listens for status reports). |
+
+See [Device add-ins](Device-add-ins).
+
+## Other folders
+
+| Path | Contents |
+| --- | --- |
+| `lang/` | One `.lang` file per language, built into the exe. See [Translations](Translations). |
+| `assets/` | `app.ico` (embedded by `build.rs`), `app-256.png`, and `make-icon.py`, which builds the `.ico` from the app's own renderer. |
+| `build.rs` | Compiles a resource file with the icon and version information (Explorer → Properties → Details) from `CARGO_PKG_VERSION`. |
+| `installer/BatteryTray.iss` | Inno Setup 6 script. See [Build and release](Build-and-release#installer). |
+| `.github/workflows/release.yml` | CI: build, test, package, release. |
+| `.cargo/config.toml` | Static C runtime (`+crt-static`), so the exe needs no Visual C++ redistributable. |
+| `docs/` | README screenshots. |
+| `tools/hid-probe/` | Separate crate: the HID probing tool. See [hid-probe](hid-probe). |
+
+## Conventions
+
+- **Coordinates.** Layout constants in `ui.rs` are in logical pixels (96 DPI). Rendering
+  multiplies by `s` (scale = DPI / 96). `Target` rectangles are in physical pixels.
+- **Colours.** `ui::Rgba` is `[f32; 4]`, straight (not premultiplied) alpha. Canvases
+  are converted to premultiplied BGRA only when blitting.
+- **Device names are keys.** Pinning, hiding, alert levels and history all use the
+  reading's `name`. Changing a device's name loses its settings.
+- **Strings** shown to users come from `i18n::tr()`, never from literals.
+- **Unsafe** is confined to Win32/COM calls; each window procedure body is one `unsafe`
+  block.

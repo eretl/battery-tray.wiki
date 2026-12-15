@@ -1,0 +1,134 @@
+# Architecture
+
+## Threads
+
+| Thread | Owns | Does |
+| --- | --- | --- |
+| **UI thread** (`main`) | All app state (`App`), every window, the tray icons | Runs the Win32 message loop. Paints, handles input, alerts, history, settings. |
+| **Poll worker** | The device add-ins (`devices::providers()`) | Polls all devices, posts the readings to the UI thread, waits 15 s or for a refresh request. |
+| Short-lived | — | The updater runs `check` / `install` on its own thread (network is blocking). |
+
+The two long-lived threads only talk through messages:
+
+- **Worker → UI**: `WM_APP_READINGS` with a `Box<Vec<Reading>>` in `lParam`
+  (`post()` sends it to the hidden app window; the UI thread takes ownership with
+  `Box::from_raw`).
+- **UI → worker**: an `mpsc::Sender<()>` (`App::refresh_tx`). Any message wakes the worker
+  early and makes that poll *live* (see below).
+
+### Live polls
+
+Waking a Bluetooth LE device to read its battery over the air is slow and costs the
+device battery, so the worker separates two kinds of poll:
+
+- **Regular** (every `POLL` = 15 s): HID devices are asked directly; Bluetooth uses the
+  value Windows already has.
+- **Live** (`live = true`): also reads the Bluetooth GATT battery characteristic from the
+  device. Happens at most every `LIVE_BT_EVERY` (60 s), and right after a refresh request
+  (the Refresh button, opening the flyout, a device being plugged in or removed).
+
+## Windows
+
+| Class | Window | Purpose |
+| --- | --- | --- |
+| `BatteryTrayMsg` | Hidden top-level `WS_POPUP` + `WS_EX_TOOLWINDOW` (`App::hwnd`) | Owns the tray icons and receives their callbacks (`WM_APP_TRAY`), the worker's readings, timers, toast clicks, update results. Top-level (not message-only) so it also receives broadcasts: `TaskbarCreated`, `WM_SETTINGCHANGE`, `WM_DEVICECHANGE`. Window procedure: `app_proc`. |
+| `BatteryTrayFlyout` | The flyout (`App::flyout`) | Created when opened, destroyed when closed. Window procedure: `flyout_proc`. See [Flyout and settings](Flyout-and-settings). |
+| `BatteryTrayMenu` | Popup menus | Created by `menu::show` for the tray menu and drop-downs. See [Flyout and settings](Flyout-and-settings#menus). |
+
+## App state
+
+`App` (in `main.rs`) holds everything, in a `thread_local!` `RefCell<Option<App>>` on the
+UI thread. `with_app(|a| …)` borrows it and returns `None` if it is already borrowed.
+That happens when a Windows call made while holding the borrow re-enters a window
+procedure (for example `SetWindowPos` sending `WM_SIZE`). Code must not keep the borrow
+across calls that can re-enter. The pattern throughout is: copy what you need out of
+`App`, release it, then call Windows.
+
+Main fields, by area:
+
+| Area | Fields |
+| --- | --- |
+| Readings | `readings`, `have_readings`, `updated` (time text), `refreshing`, `refresh_tx` |
+| Tray | `trays` (one `TrayEntry` per icon: key, `tray::NotifyIcon`, last drawn state), `next_uid` |
+| Settings | `pinned`, `hidden`, `alert_levels`, `full_alerts`, `startup` |
+| Alerts | `alerted`, `remind`, `full_done`, `was_charging` (see [Notifications](Notifications)) |
+| Flyout | `flyout`, `acrylic`, `view`, `targets`, `hover`, `pressed`, `focus`, `focus_visible`, `scroll`, `max_scroll`, `list_band`, `expanded`, `closed_at`, `anim` |
+| Other | `theme` (`SysTheme`), `history`, `update` (`updater::Status`) |
+
+## Messages
+
+Custom messages, all `WM_APP + n`:
+
+| Message | Sent to | Meaning |
+| --- | --- | --- |
+| `WM_APP_READINGS` (+1) | app window | New readings from the worker (`lParam`: `Box<Vec<Reading>>`). |
+| `WM_APP_TRAY` (+2) | app window | Tray icon callback (`NOTIFYICON_VERSION_4`: event in `LOWORD(lParam)`, icon id in `HIWORD(lParam)`). |
+| `WM_APP_A11Y` (+3) | flyout | Raise accessibility events after a repaint (`wParam` 1 = content changed). |
+| `WM_APP_A11Y_DO` (+4) | flyout | A screen reader invoked a control (`accDoDefaultAction`); run it on the UI thread. |
+| `WM_APP_UPDATE` (+5) | app window | Updater result (`lParam`: `Box<updater::Status>`, or 0 = quit for an install). |
+| `WM_APP_TOAST` (+6) | app window | A notification was clicked (`wParam`: `toast::OPEN` or `toast::SNOOZE`; `lParam`: `Box<String>` device name). |
+
+Timers on the app window: `THEME_TIMER` (300 ms after `WM_SETTINGCHANGE`,
+`WM_DPICHANGED`, `WM_DISPLAYCHANGE`, `WM_THEMECHANGED` or a colour change: re-read the
+theme and redraw), `DEVCHANGE_TIMER` (1.5 s after `WM_DEVICECHANGE`: refresh, so a
+device that was just plugged in has time to start).
+On the flyout: `ANIM_TIMER` (open animation).
+
+## What happens when readings arrive
+
+`app_proc`, `WM_APP_READINGS`, in one `with_app` borrow:
+
+1. Store the readings and the time (`updated`), clear `refreshing`, re-read the theme
+   (in case a theme message was missed).
+2. `history.record(&readings)`: append samples (see [Battery history](Battery-history)).
+3. `update_tray`: add, remove and redraw tray icons.
+4. `check_alerts`: low-battery and fully-charged notifications (see [Notifications](Notifications)).
+
+Then, outside the borrow, `relayout_flyout` if the flyout is open (resizes it when the
+number of rows changed, repaints, raises accessibility events). After the very first
+readings, `trim_memory()` returns start-up memory to Windows.
+
+## Tray icons
+
+`update_tray` decides which icons exist:
+
+- One icon per **pinned** device that is connected and not hidden, in pin order.
+- If there are none, one **automatic** icon (key `""`) that shows the device with the
+  lowest battery (`lowest()`), or an empty battery outline if nothing is connected.
+
+Each icon's identity is a GUID derived from the exe path and the device name
+(`tray::stable_guid`), so Windows keeps each device's "show in taskbar" setting even when
+icons are created in a different order. Icons are redrawn only when their state, the
+theme or the DPI changed (`TrayEntry::drawn`). The pixels come from `ui::tray_icon`
+(see [Rendering](Rendering#tray-icons)). The tooltip lists every visible device.
+
+Left-click (`NIN_SELECT`) or Enter on a focused icon (`NIN_KEYSELECT`) toggles the
+flyout (`toggle_flyout`), anchored at that icon. Right-click (`WM_CONTEXTMENU`) opens the
+tray menu: Refresh, Settings, Quit. `TaskbarCreated` (Explorer restarted) re-adds all
+icons.
+
+## Startup
+
+`main()`:
+
+1. `a11y::init_thread()` (COM, single-threaded apartment) and `toast::register()`
+   (notification identity, see [Notifications](Notifications#app-identity)).
+2. In `dev` builds, developer options may run and exit (see
+   [Build and release](Build-and-release#developer-options)).
+3. If "Start with Windows" is on, rewrite the Run entry to this exe's path (the exe may
+   have moved).
+4. Single instance: the named mutex `BatteryTrayMutex`. With `--updated` (started by the
+   updater), retry for up to 10 s while the old copy exits.
+5. `updater::cleanup()` deletes a leftover `BatteryTray.exe.old`.
+6. Per-monitor DPI awareness v2; register `TaskbarCreated`.
+7. Register the window classes, create the hidden app window, register for device
+   notifications (`register_device_notifications`: all interface classes).
+8. Load the fonts, start the poll worker, build `App` from the stored settings, create
+   the tray icon.
+9. Message loop. On exit, dropping `App` removes the tray icons (`NotifyIcon::drop`).
+
+## Shutdown
+
+Quit (tray menu) and a started update install call `PostQuitMessage(0)`. The message
+loop ends, `App` is dropped (removing the tray icons), and the process exits, which also
+ends the poll worker.
