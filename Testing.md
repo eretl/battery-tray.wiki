@@ -24,10 +24,11 @@ or a change to one, in the same commit.
 | `src/tests/ux.rs` | The details view's ⚙ button doesn't cover the title; an open device card shows both groups, its Pin to tray switch and its own Tray icon. Renders the main, settings (closed, a device open, the last device open while scrolled) and details views in **every language**, at 100 %, 150 % and 200 %, light and dark, with no devices, two everyday ones, and six awkward ones (very long and wide names, Chinese name, offline, 0 %, 100 %, charging), and every update state. Checks every text run stays inside the window, does not overlap another, and has contrast ≥ 4.5:1 (icons and large text ≥ 3:1) against what is actually drawn behind it; every click target is at least 24 × 24 logical px (WCAG 2.5.8), inside the window, and either nested in or apart from other targets. Disconnected pinned devices: the icon is dimmed and has a solid ✕ in both styles, at every size and on every taskbar. Tray icons: text contrast ≥ 4.5:1 on dark, light and accent-coloured taskbars for six accent colours; each device kind and the charging state look different in both styles; the low-battery colour appears at 15 % and 5 % but not at 80 %. | UX problems: clipped or overlapping text after a translation or layout change, unreadable colours, targets too small or overlapping |
 | Security | `behaviour.rs`: device names with tabs, line breaks or NUL can't break stored lists (`clean_name`, `list_text`); a forged window message finds an empty mailbox. `icons.rs`: a self-referencing mask is drawn once (fast, not to the depth limit) and 100,000-deep nesting doesn't crash. `updater.rs`: SHA-256 matches the standard; assets without a digest or from another host or repository are never installed; a verified file can't be changed or deleted while held. | Crashes and tampering |
 | `src/tests/translations.rs` | Every key the app uses is in `en.lang`; every language has every key, none empty, no unknown or duplicate keys; `{}` placeholders match English. | Missing or broken translations |
+| `src/tests/resources.rs` | Resource use, with a test-only counting allocator (`tests::heap`: allocations, peak and bytes kept, per thread): drawing tray icons and flyout frames keeps no memory (20 frames, nothing left), a frame needs little more than its pixels, 50 devices cost no more memory per frame than 8, icon lookups allocate nothing; `poll_all` gives back its threads' handles (300 polls); tray icon handles are freed (500 icons, GDI and USER object counts); alert state stays bounded. | Leaks, caches that grow, work done for what isn't shown |
 | `src/tests/perf.rs` | Release only. Budgets for: a tray icon at 16 and 32 px in both styles, a full charging-pulse cycle, each flyout view at 200 % with six devices, `icons::get` (cached lookup), alerts for 200 devices. | Performance regressions |
 | `src/icons.rs` (`mod tests`) | Every built-in SVG icon parses and draws; path commands; masks and the idle/charging classes; device-name file names. | Broken icon files |
 | `src/devices/logitech.rs`, `src/devices/valve.rs` | Device report parsers: HID++ battery replies of features 0x1000, 0x1004 (percent and level-only) and 0x1001 (voltage curve, charging flags), device names and types, saved receiver names; the PRO X 2 LIGHTSPEED battery, power-off and other frames (including the frame read from a real headset in the Linux patch); Valve status reports. | Misread devices |
-| `src/history.rs`, `src/updater.rs` | Time-left estimate, duration text, version comparison, JSON field extraction. | Wrong behaviour |
+| `src/history.rs`, `src/updater.rs` | Time-left estimate, duration text, version comparison, JSON field extraction; unchanged readings don't grow the history, samples older than a week are dropped; speed (release): the estimate over a full week, recording 20 devices, a 200-asset release, hashing a 4 MB installer. | Wrong behaviour, growth, slow paths |
 
 ## How the UX checks work
 
@@ -67,11 +68,22 @@ on a desktop PC, so slower CI machines pass but a regression does not:
 | `icons::get` (cached) | 0.4 µs | 5 µs |
 | Alerts, 200 devices | 14 µs | 100 µs |
 | `poll_all`, three add-ins taking 400 ms each | 400 ms (all at once) | 800 ms |
+| `poll_all` overhead, 4 add-ins answering at once | 0.09 ms | 2 ms |
+| Settings, 200 %, 50 devices, one open, scrolled | 15 ms | 40 ms |
+| All built-in icons parsed | < 1 ms | 5 ms |
+| Estimate over a week of samples | < 0.1 ms | 0.5 ms |
+| Recording 20 devices | < 25 µs | 100 µs |
+| Release JSON with 200 assets | < 1 ms | 5 ms |
+| SHA-256 of 4 MB | ~ 10 ms | 200 ms |
+
+Memory (`resources.rs`, `PERF_REPORT=1` prints it): a 32 px tray icon peaks at 60 KB
+(Ring 19 KB); a settings frame at 200 % at 8.9 MB, a main frame 3.2 MB, details 1.9 MB;
+nothing is kept after drawing.
 
 To see the times:
 
 ```powershell
-$env:PERF_REPORT = 1; cargo test --release perf -- --test-threads=1 --nocapture
+$env:PERF_REPORT = 1; cargo test --release -- --test-threads=1 --nocapture
 ```
 
 ## What the tests found
@@ -85,6 +97,11 @@ When the suite was written it found, and these were fixed:
   colour, under 4.5:1 in the light theme (3.3:1). They use the secondary colour now.
 - The settings view at 200 % took 22 ms to draw (over one 60 Hz frame), the main view
   37 ms and a 32 px tray icon 6.8 ms. See [Rendering](Rendering#speed).
+- The resource and speed tests (December 2026) found that the settings list drew every
+  device on a full-height canvas and copied out the visible part: 58 ms and about
+  29 MB per frame with 50 devices. Only visible cards are drawn now (15 ms, 8.9 MB).
+  And `icons::get` allocated 4 times per lookup, for every row of every frame; a
+  resolved lookup allocates nothing now.
 
 ## Adding tests
 

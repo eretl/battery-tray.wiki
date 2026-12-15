@@ -78,9 +78,13 @@ one open card. When the content height changes (a device appears, a card opens),
 
 ### Scrolling lists
 
-`scroll_list(c, s, t, tg, y0, heights, view, scroll, item)` draws all items on a
-separate full-height canvas, copies the visible band (`view` high, at `y0`) onto the
-flyout, and draws a thin scroll indicator. Targets pushed while drawing items are offset
+`scroll_list(c, s, t, tg, y0, heights, view, scroll, item)` draws the items that are
+at least partly in the visible band (`view` high, at `y0`) on a band-high canvas,
+shifted up by the scroll offset, copies it onto the flyout, and draws a thin scroll
+indicator. Items wholly outside the band are still visited, on a one-row scratch
+canvas, so their targets exist (keyboard focus and screen readers see every item), but
+they cost next to nothing: a frame's time and memory follow what is on screen, not the
+number of devices (50 devices: 15 ms and 8.9 MB at 200 %, as for 8). Targets pushed while drawing items are offset
 and clipped to the band (`Targets::scrolled`). The mouse wheel (`wheel`) moves
 `App::scroll` 48 px per notch (clamped to `max_scroll`), and keyboard focus scrolls
 the focused control into view (`scroll_focus_into_view`).

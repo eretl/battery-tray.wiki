@@ -20,7 +20,9 @@ This page is about the code.
 `kind_file` maps a `Kind` to its file name: `mouse`, `headset`, `gamepad`, `keyboard`,
 and `battery` for Bluetooth devices and for the automatic tray icon with nothing
 connected (`kind = None`). Results, including files that don't exist, are cached for the
-life of the process, so changed files are picked up after a restart.
+life of the process, so changed files are picked up after a restart. A lookup that was
+resolved before is found again by kind and device name without allocating (it runs for
+every device row of every frame); `resolve` does the file search the first time.
 
 ## Users of an icon
 
