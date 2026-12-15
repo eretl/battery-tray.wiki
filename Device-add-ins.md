@@ -28,7 +28,9 @@ pub trait Provider: Send {
 devices that only report a name (Bluetooth).
 
 `providers()` returns the add-ins in display order: the HID devices, then Valve
-(experimental), then Bluetooth. `poll_all` concatenates their readings and cleans every
+(experimental), then Bluetooth. `poll_all` polls them all at once, each on its own thread (scoped, joined
+before it returns), so a device that is slow to answer doesn't hold up the others; it
+concatenates their readings in add-in order and cleans every
 name (`clean_name`): names come from the devices (a Bluetooth device can call itself
 anything) and are keys in tab- and line-separated files and registry lists, so control
 characters become spaces, space runs collapse, and the length is capped at 100. Every
@@ -56,12 +58,16 @@ pub struct HidSpec {
 }
 ```
 
-`Hid` reads every spec in `HID_DEVICES` on every poll (it ignores `live`: these queries
-are cheap):
+`Hid` reads every spec in `HID_DEVICES` on every poll: it opens them one after another
+(cheap), then asks every opened device at once, each on its own thread, so the poll
+takes as long as the slowest device, not the sum:
 
 - **Opening** is the expensive part, so each spec's device path is cached. A poll first
   tries `open_path` with the cached path; only if that fails does it enumerate, and then
   only that VID/PID (`add_devices(vid, pid)`, with hidapi's global discovery disabled).
+- A spec that wasn't found by its last search isn't searched for again until a live
+  poll (a device change or manual refresh), so an absent device costs nothing on
+  regular polls.
 - A spec that isn't found still produces a reading, with `state: None`, so the device
   stays listed as "Not connected" (and keeps its settings and pin).
 - The opened `HidDevice` is passed to `read` and closed after the poll.
@@ -91,7 +97,8 @@ answer stops at the first lookup, so an asleep mouse costs one timeout, not thre
 
 Replies are matched on device index, feature and software ID (`0x0A`, low nibble of byte
 3). An error reply (feature `0xFF`), for example when the mouse is asleep or off, means
-`None`. Each request waits up to 1.5 s.
+`None`. Each request waits up to 0.5 s (`HIDPP_WAIT`): an awake device answers within
+milliseconds, an asleep one never does, so that is what an asleep mouse costs a poll.
 
 Entries: `G305` (receiver `046D:C53F`, device index 1); `PRO_X_2` (below).
 

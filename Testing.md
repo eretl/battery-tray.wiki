@@ -66,6 +66,7 @@ on a desktop PC, so slower CI machines pass but a regression does not:
 | Details, 200 % | 2.4 ms | 10 ms |
 | `icons::get` (cached) | 0.4 µs | 5 µs |
 | Alerts, 200 devices | 14 µs | 100 µs |
+| `poll_all`, three add-ins taking 400 ms each | 400 ms (all at once) | 800 ms |
 
 To see the times:
 
