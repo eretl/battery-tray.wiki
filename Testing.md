@@ -59,7 +59,10 @@ Failures list every problem found with the case that produced it, for example:
 
 Times are the best of several runs (other tests run at the same time on every core; the
 best run is the one they slowed down least). Each budget is about 4× the time measured
-on a desktop PC, so slower CI machines pass but a regression does not:
+on a desktop PC, so slower CI machines pass but a regression does not. A budget that
+isn't met is measured again, up to 3 tries 100 ms apart: a runner that is busy for a
+whole measurement passes on a later try, a real slowdown on none. (1.2.1's first tag
+build failed a budget this way while the same commit passed on `main`.)
 
 | What | Measured | Budget |
 | --- | ---: | ---: |
