@@ -68,6 +68,10 @@ takes as long as the slowest device, not the sum:
 - A spec that wasn't found by its last search isn't searched for again until a live
   poll (a device change or manual refresh), so an absent device costs nothing on
   regular polls.
+- Several specs with the same name (a device's dongle and cable, editions with their own
+  IDs) become one reading (`merge_by_name`), connected if any of them is. A spec with
+  `usage_page: 0` matches any vendor-defined collection (page FF00 and up) on its
+  interface.
 - A spec that isn't found still produces a reading, with `state: None`, so the device
   stays listed as "Not connected" (and keeps its settings and pin).
 - The opened `HidDevice` is passed to `read` and closed after the poll.
@@ -142,6 +146,17 @@ usage page FFC0): write a 64-byte report `00 B0 00 …`, read the reply
 `B0 ?? <level> <status> …`, where status 0 = headset off, 1 = charging, 3 = on battery.
 
 Entry: `ARCTIS_NOVA_7X_GEN2` (`1038:229E`).
+
+The **Aerox 3 Wireless** mouse answers a battery command on interface 3 (any vendor
+collection: `usage_page: 0`): write `00 92` over the USB cable, `00 D2` through the
+2.4 GHz dongle (the command with rivalcfg's wireless flag 0x40), read the reply. Byte 1:
+bit 7 = charging, bits 0–6 = 1..=21 for 0..=100 % in steps of 5 (`aerox_level`); 0 (the
+mouse off) or anything else means no reading. Entries, all named "SteelSeries Aerox 3
+Wireless" and merged into one row by `merge_by_name`: `1038:1838` dongle, `1038:183A`
+cable, and the CS2 Dragon Lore edition's `1878` / `187A`. The FaZe Clan edition isn't
+listed by rivalcfg and is expected to use the plain IDs. Source: rivalcfg
+(`aerox3_wireless_wired.py`, `aerox3_wireless_wireless.py`, `mouse.py`). Not yet tested
+with hardware; if it isn't found, `hid-probe 1038` shows its IDs.
 
 ## Bluetooth add-in (`bluetooth.rs`)
 
