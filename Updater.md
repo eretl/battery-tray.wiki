@@ -94,6 +94,9 @@ else could write to the folder.
 4. The new copy, seeing `--updated`, waits up to 10 s for the old one to release the
    single-instance mutex, then deletes the `.old` file (`cleanup`, at every start).
 
+`cleanup` also deletes downloaded setups (`BatteryTray-*-setup-*.exe`) from `%TEMP%`. A
+setup still running can't be deleted and goes at the next start.
+
 If a portable release has no `BatteryTray.exe` but has a setup, the setup is used.
 
 ## Testing

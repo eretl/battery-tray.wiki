@@ -192,7 +192,8 @@ icons.
    have moved).
 4. Single instance: the named mutex `BatteryTrayMutex`. With `--updated` (started by the
    updater), retry for up to 10 s while the old copy exits.
-5. `updater::cleanup()` deletes a leftover `BatteryTray.exe.old`.
+5. `updater::cleanup()` deletes a leftover `BatteryTray.exe.old` and downloaded setups in
+   `%TEMP%`.
 6. Per-monitor DPI awareness v2; register `TaskbarCreated`.
 7. Register the window classes, create the hidden app window, register for device
    notifications (`register_device_notifications`: all interface classes).

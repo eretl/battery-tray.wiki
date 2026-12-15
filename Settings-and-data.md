@@ -21,7 +21,8 @@ access is the manual update check (see [Updater](Updater)).
 | `HKCU\Software\Classes\AppUserModelId\BatteryTray` | key | `DisplayName`, `IconUri`: the notification identity. | Every start (`toast::register`) |
 
 Lists use `load_list` / `save_list` in `main.rs`: a single `REG_SZ` with `\n`-separated
-names (read up to 8 KB). Names are the readings' `name`, so renaming a device in the code
+names, of any length (`reg_string` sizes its buffer from the value, so a long list is
+never read as missing and then overwritten). Names are the readings' `name`, so renaming a device in the code
 loses its settings.
 
 Windows also remembers, per tray icon, whether it's shown on the taskbar or in the
@@ -38,7 +39,8 @@ overflow. Icons are identified by a GUID derived from the exe path and device na
 | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Battery Tray.lnk` (or `Battery Tray (portable).lnk`) and `.portable` | Portable copies only: Start menu shortcut carrying the app ID (see [Notifications](Notifications#app-identity)). |
 | `<exe folder>\lang\*.lang` | Optional translations that override the built-in ones. |
 | `<exe folder>\BatteryTray.exe.old` | Portable update leftovers, deleted at the next start. |
-| `%TEMP%\BatteryTray-<version>-setup.exe` | A downloaded update setup. |
+| `%TEMP%\BatteryTray-<version>-setup-<pid>-<time>.exe` | A downloaded update setup, deleted at the next start. |
+| `%LOCALAPPDATA%\BatteryTray\history.tsv.tmp` | Only for a moment, while the history is rewritten. |
 
 ## Removing everything
 

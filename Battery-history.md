@@ -18,7 +18,12 @@ pub struct Sample { pub t: u64 /* Unix seconds */, pub level: u8, pub charging: 
   15-second poll, that is a handful of lines per device per hour.
 - **Retention**: samples older than 7 days (`KEEP`) are dropped from memory as new ones
   arrive. `History::load` (at startup) reads the file, drops old lines and rewrites it
-  compacted, so the file never grows past about a week.
+  compacted, and `History::compact` does the same once a day while the app runs
+  (`COMPACT_EVERY`), for every device, connected or not. So the file stays at about a
+  week (at most a day more) even when the PC isn't restarted for weeks.
+- **Rewrites are atomic**: `write_replacing` writes `history.tsv.tmp`, flushes it to disk
+  and renames it over `history.tsv`, so a crash or power cut mid-write leaves the old
+  file, never a half-written one.
 - Malformed lines are skipped. A device's samples are only ever appended, so they stay
   sorted by time.
 
