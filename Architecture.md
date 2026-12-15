@@ -107,15 +107,28 @@ On the flyout: `ANIM_TIMER` (open animation).
 
 `app_proc`, `WM_APP_READINGS`, in one `with_app` borrow:
 
-1. Store the readings and the time (`updated`), clear `refreshing`, re-read the theme
+1. `keep_known(&mut readings, &mut seen)`: leave out devices that have never reported a
+   battery level on this PC (built-in devices the user doesn't own, a receiver whose
+   device was never switched on), and remember the ones reporting now in `seen`
+   (`SeenDevices`, saved when it grows), so they stay listed as "Not connected" when
+   they are off. At start `seen` also takes in devices with history or pinned
+   (`load_seen`), for settings from before the list existed.
+2. Store the readings and the time (`updated`), clear `refreshing`, re-read the theme
    (in case a theme message was missed).
-2. `history.record(&readings)`: append samples (see [Battery history](Battery-history)).
-3. `update_tray`: add, remove and redraw tray icons.
-4. `check_alerts`: low-battery and fully-charged notifications (see [Notifications](Notifications)).
+3. `history.record(&readings)`: append samples (see [Battery history](Battery-history)).
+4. `update_tray`: add, remove and redraw tray icons.
+5. `check_alerts`: low-battery and fully-charged notifications (see [Notifications](Notifications)).
 
 Then, outside the borrow, `relayout_flyout` if the flyout is open (resizes it when the
 number of rows changed, repaints, raises accessibility events). After the very first
 readings, `trim_memory()` returns start-up memory to Windows.
+
+**Removing a device** (Settings → Remove device, `confirm_remove` after a one-item
+confirmation menu): `forget_device` drops it from `seen`, every settings list
+(`Pinned`, `Hidden`, `AlertLevels`, `FullAlerts`, `OfflineIcons`), the alert state
+(`Alerts::forget`) and the history (`History::forget`, which rewrites the file), and
+removes its notification. It is listed again, with default settings, when it next
+reports a battery level.
 
 ## Tray icons
 

@@ -22,7 +22,8 @@ pub struct Sample { pub t: u64 /* Unix seconds */, pub level: u8, pub charging: 
 - Malformed lines are skipped. A device's samples are only ever appended, so they stay
   sorted by time.
 
-`History::samples(name)` returns a device's samples. The history is keyed by device
+`History::samples(name)` returns a device's samples; `History::forget(name)` deletes
+them and rewrites the file (Settings → Remove device). The history is keyed by device
 name, like all per-device data.
 
 ## Gaps
