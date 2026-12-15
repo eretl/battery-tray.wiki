@@ -77,9 +77,12 @@ back to today; so do Esc and Backspace from the week.
 breaks where the device was off), a connected device's last run carried on to now, and
 each run cut exactly at the window's edges with the level there interpolated, so a day
 starts and ends at the right height. Lone points draw nothing. Each run is drawn as an
-area filled under a line in the accent colour, thinned to one point per pixel column (a
-week can hold a few thousand samples), with a ⚡ where charging starts (at most one per
-12 px).
+area filled under a line, split by `chart_stretches` where charging starts and stops:
+discharging in the accent colour, **charging in green** (`Theme::success`, WinUI's
+SystemFillColorSuccess: #6CCB5F dark, #0F7B0F light; the segment after a point is
+charging if that point says so). Lines are thinned to one point per pixel column (a
+week can hold a few thousand samples) without losing a change, with a ⚡ where charging
+starts (at most one per 12 px). The hover dot is green over a charging stretch.
 
 **Disconnected stretches** are filled in, greyed out, under the coloured lines:
 `chart_gaps` finds them between samples more than `GAP` apart, and from the last sample
