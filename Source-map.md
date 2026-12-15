@@ -26,7 +26,7 @@ About 7,400 lines of Rust, 800 of them tests. Line counts are approximate.
 | --- | ---: | --- |
 | `mod.rs` | 80 | `State`, `Kind`, `Reading`, the `Provider` trait, `HID_DEVICES`, `providers()`, `poll_all()`. |
 | `hid.rs` | 75 | `HidSpec` (a device description) and the `Hid` provider that opens and reads them. |
-| `logitech.rs` | 50 | HID++ 2.0 battery query (`hidpp20_battery`) and the G305 entry. |
+| `logitech.rs` | 160 | HID++ 2.0 battery query (`hidpp20_battery`) and the G305 entry; the PRO X 2 LIGHTSPEED headset's vendor protocol (`pro_x_2_battery`, `pro_x_2_frame`). |
 | `steelseries.rs` | 35 | Arctis Nova status query and the Arctis Nova 7X Gen 2 entry. |
 | `bluetooth.rs` | 225 | All paired Bluetooth devices: Windows' cached battery property, plus live GATT reads. |
 | `valve.rs` | 155 | Experimental Valve controller provider (listens for status reports). |

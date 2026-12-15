@@ -77,10 +77,30 @@ Replies are matched on device index, feature and software ID (`0x0A`, low nibble
 3). An error reply (feature `0xFF`), for example when the mouse is asleep or off, means
 `None`. Each request waits up to 1.5 s.
 
-Entry: `G305` (receiver `046D:C53F`, device index 1).
+Entries: `G305` (receiver `046D:C53F`, device index 1); `PRO_X_2` (below).
 
 Newer devices may only have feature `0x1004` (Unified Battery), which reports the level
 differently; it's not implemented yet.
+
+**LIGHTSPEED headsets without HID++.** The PRO X 2 LIGHTSPEED receiver (`046D:0AF7`)
+doesn't speak HID++. Its battery answers on vendor interface 3 (usage page FFA0, usage
+01) in 64-byte frames with report ID `0x51`, and needs no handshake
+(`pro_x_2_battery`):
+
+- Request: `51 08 00 03 1A 00 03 00 04 0A`, zero-padded to 64 bytes (`PRO_X_2_REQUEST`).
+- Byte 1 of every frame is its kind (`pro_x_2_frame`): `0B` battery (accepted when byte
+  8 is `04`; byte 10 = percent, byte 12 = state, `02` = charging), `05` power (byte 6 =
+  `00`: the headset is off, so `None`), `03` acknowledgement (skipped). Reads go on for
+  up to 1 s until a battery or power-off frame.
+
+Sources: HeadsetControl's `logitech_gpro_x2_lightspeed.hpp` (whose main path discovers
+the same battery through a "Centurion" bridge feature and falls back to this frame) and
+the Linux `hid-logitech-headset` patch of September 2026, whose author tested this
+frame on the headset. Not yet tested by this project with hardware. The G522
+LIGHTSPEED uses the same family of protocol with a different layout and is not
+supported.
+
+Entry: `PRO_X_2` (receiver `046D:0AF7`).
 
 ### SteelSeries (`steelseries.rs`)
 
