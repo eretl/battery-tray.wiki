@@ -41,6 +41,15 @@ came from. The poll worker
 owns the providers, so they can keep state (open handles, cached values) between polls;
 they never run on the UI thread.
 
+Because the add-ins run at the same time, every hidapi call that touches its
+process-wide state goes through `hidcall.rs`, one at a time: creating the context
+(`api`), enumerating (`list`) and opening by path (`open`). hidapi's Windows code keeps
+one error message for the whole process. `hid_init`, `hid_enumerate` and
+`hid_open_path` free and replace it, and a failed call reads it back, so two add-ins
+opening devices at once could free it twice and corrupt the heap. Versions 1.1.4 and
+1.2.0 crashed this way (exception c0000374 in `hid_open_path`). Reading and writing an
+open device keeps its error on the device and needs no lock.
+
 ## HID add-in (`hid.rs`)
 
 Most USB dongles are HID devices. A device is described by a `HidSpec`:
@@ -63,8 +72,8 @@ pub struct HidSpec {
 takes as long as the slowest device, not the sum:
 
 - **Opening** is the expensive part, so each spec's device path is cached. A poll first
-  tries `open_path` with the cached path; only if that fails does it enumerate, and then
-  only that VID/PID (`add_devices(vid, pid)`, with hidapi's global discovery disabled).
+  opens the cached path (`hidcall::open`); only if that fails does it enumerate, and then
+  only that VID/PID (`hidcall::list`, with hidapi's global discovery disabled).
 - A spec that wasn't found by its last search isn't searched for again until a live
   poll (a device change or manual refresh), so an absent device costs nothing on
   regular polls.
