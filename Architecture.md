@@ -71,7 +71,7 @@ Custom messages, all `WM_APP + n`:
 Timers on the app window: `THEME_TIMER` (300 ms after `WM_SETTINGCHANGE`,
 `WM_DPICHANGED`, `WM_DISPLAYCHANGE`, `WM_THEMECHANGED` or a colour change: re-read the
 theme and redraw), `DEVCHANGE_TIMER` (1.5 s after `WM_DEVICECHANGE`: refresh, so a
-device that was just plugged in has time to start), `PULSE_TIMER` (every 100 ms while
+device that was just plugged in has time to start), `PULSE_TIMER` (every 125 ms while
 a tray icon shows a charging device: the charging pulse, see [Tray icons](#tray-icons)).
 On the flyout: `ANIM_TIMER` (open animation).
 
@@ -99,22 +99,28 @@ readings, `trim_memory()` returns start-up memory to Windows.
 
 Each icon's identity is a GUID derived from the exe path and the device name
 (`tray::stable_guid`), so Windows keeps each device's "show in taskbar" setting even when
-icons are created in a different order. Icons are redrawn only when what they show
-changed: device, state, style, pulse step, theme or DPI (`TrayEntry::drawn`). The pixels
-come from `ui::tray_icon` (see [Rendering](Rendering#tray-icons)). The tooltip lists every
-visible device.
+icons are created in a different order. The pixels come from `ui::tray_icon` (see
+[Rendering](Rendering#tray-icons)). The tooltip lists every visible device.
 
-`NotifyIcon::set` sends `NIM_MODIFY` only when the icon or tooltip changed, and always
+Each `NotifyIcon` caches the `HICON`s it has made, by frame (`frames`): a steady icon is
+frame `PULSE_STEPS`, the charging pulse uses frames 0–`PULSE_STEPS`. `NotifyIcon::show`
+draws a frame only the first time and otherwise just switches to the cached icon.
+`update_tray` clears the cache (`clear_frames`) when what the icon shows changed:
+device, state, style, theme or DPI (`TrayEntry::drawn`). So a pulse cycle is drawn once
+and then costs only `NIM_MODIFY` calls (about 1 ms of CPU per second while charging,
+against 37 ms when every frame was drawn); a charging icon holds up to 13 `HICON`s.
+
+`NotifyIcon::show` sends `NIM_MODIFY` only when the icon or tooltip changed, and always
 with `NIF_TIP | NIF_SHOWTIP`: with `NOTIFYICON_VERSION_4` an update without
 `NIF_SHOWTIP` turns the standard tooltip off, which an icon-only change (a style switch,
 a pulse frame) used to do.
 
 **Charging pulse.** While any tray icon shows a charging device and Windows' *Animation
 effects* are on (`animations_enabled`, `SPI_GETCLIENTAREAANIMATION`), `update_tray`
-starts `PULSE_TIMER`; otherwise it stops it and icons are drawn steady. Each tick,
-`pulse_tick` takes a cosine over `PULSE_MS` (2.4 s) from `GetTickCount64`, quantised to
-`PULSE_STEPS` (16) steps, and calls `update_tray` only when the step changed; only icons
-of charging devices include the step in their `drawn` key, so only they are redrawn.
+starts `PULSE_TIMER` (`PULSE_TICK_MS`, 125 ms); otherwise it stops it and icons are
+drawn steady. Each tick, `pulse_tick` takes a cosine over `PULSE_MS` (2.4 s) from
+`GetTickCount64`, quantised to `PULSE_STEPS` (12) levels, and calls `update_tray` only
+when the level changed; only icons of charging devices show a pulse frame.
 Turning animations off in Windows sends `WM_SETTINGCHANGE`, which runs `update_tray`
 through `THEME_TIMER` and stops the pulse.
 
