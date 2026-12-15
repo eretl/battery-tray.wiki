@@ -7,7 +7,7 @@ access is the manual update check (see [Updater](Updater)).
 
 | Key / value | Type | Contents | Written by |
 | --- | --- | --- | --- |
-| `HKCU\Software\BatteryTray` → `Pinned` | `REG_SZ` | Device names with their own tray icon, one per line, in icon order. | Clicking a device card |
+| `HKCU\Software\BatteryTray` → `Pinned` | `REG_SZ` | Device names with their own tray icon, one per line, in icon order. | A device's pin (main view or details), or its Pin to tray switch |
 | … → `Hidden` | `REG_SZ` | Hidden device names, one per line. | Settings → Show |
 | … → `AlertLevels` | `REG_SZ` | `name<TAB>level` lines; 0 = off. Devices not listed use 20 %. | Settings → Low battery |
 | … → `FullAlerts` | `REG_SZ` | Device names with the fully-charged notification on, one per line. | Settings → When fully charged |

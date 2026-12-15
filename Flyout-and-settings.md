@@ -5,8 +5,8 @@ The flyout is the panel that opens from the tray icon. It's a Win32 window whose
 
 | View | Content |
 | --- | --- |
-| `Main` | Header "Battery"; one card per visible device (icon, name, pin mark, percentage, status line with time left, level bar, details chevron); footer with the update time, a hint, the settings and refresh buttons. |
-| `Details(i)` | Back button, device name and a ⚙ button (that device's settings); summary card (large percentage, status, time left); history graph of today with ‹ › to the days before, and a Day / 7 days switch; in the week a button per day to show it on its own; times the device was disconnected are greyed out, and the mouse over the graph shows the time and level there (see [Battery history](Battery-history#the-graph)). |
+| `Main` | Header "Battery"; one card per visible device, a button that opens its details (icon, name, pin button, percentage, status line with time left, level bar, chevron); the pin button shows a filled pin when the device is pinned, and an outline pin while the card or the pin is hovered or focused; footer with the update time, a hint, the settings and refresh buttons. |
+| `Details(i)` | Back button, device name, a pin button (filled when pinned) and a ⚙ button (that device's settings); summary card (large percentage, status, time left); history graph of today with ‹ › to the days before, and a Day / 7 days switch; in the week a button per day to show it on its own; times the device was disconnected are greyed out, and the mouse over the graph shows the time and level there (see [Battery history](Battery-history#the-graph)). |
 | `Settings` | Back button; *Devices*: per device a card with **Show** (switch) and an expandable **Settings** row with two groups under small headings, lines only between the groups: *Notifications* (**Low battery** level, **When fully charged** switch) and *Settings* (**Pin to tray** switch, **Tray icon** Number or Ring, **Keep tray icon when disconnected** switch, **Remove device**); a footer band with **Start with Windows** and the **update card** (see [Updater](Updater)). |
 
 ## Model, targets and actions
@@ -26,15 +26,15 @@ While drawing, every control registers itself with `Targets::push(rect, radius, 
 which returns whether it is hovered or pressed (from the previous paint's indices), so
 the control can draw its hover state. Targets are pushed in paint order, which is also
 the keyboard (Tab) order. Hit-testing (`target_at`) takes the **last** target under the
-cursor (`rposition`), so a control drawn on top of a card (a chevron, a switch) wins over
+cursor (`rposition`), so a control drawn on top of a card (a pin button, a switch) wins over
 the card.
 
 `ui::Action` is everything a click or Enter can do:
 
 | Action | Where | Does (`perform` in `main.rs`) |
 | --- | --- | --- |
-| `Pin(i)` | main: device card | Pin/unpin the device's own tray icon; saves `Pinned`. |
-| `Details(i)` | main: chevron | Open `View::Details(i)`. |
+| `Pin(i)` | main: a card's pin button; details: the pin beside ⚙ | Pin/unpin the device's own tray icon; saves `Pinned`. |
+| `Details(i)` | main: device card | Open `View::Details(i)`; back from it, focus returns to the card. |
 | `OpenSettings` / `Back` | gear / back arrow | Switch view; focus moves to a sensible control for keyboard users. |
 | `Refresh` | main: refresh button | `request_refresh`: wakes the poll worker for a live poll. |
 | `Show(i)` | settings | Hide/show the device in the flyout and tray; saves `Hidden`. |

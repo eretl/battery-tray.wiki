@@ -50,8 +50,8 @@ order as keyboard focus, then adds static text:
 
 | Target | Role | Name / value / state |
 | --- | --- | --- |
-| `Pin(i)` (device card) | push button | "Logitech G305: 90%, About 4 h left"; *pressed* when pinned; description: the pin hint. |
-| `Details(i)` | push button | "*Device*: Details". |
+| `Details(i)` (device card) | push button | "Logitech G305: 90%, About 4 h left", ", Pinned to the taskbar" when pinned; description: "Details". |
+| `Pin(i)` (a card's pin, the details pin) | check button | "*Device*: Pin to tray"; *checked* when pinned; action Toggle. |
 | `DeviceSettings(i)` | push button | "*Device*: Settings". |
 | `Refresh`, `OpenSettings`, `Back` | push button | Their labels. |
 | `Show(i)` | check button | "*Device*: Show"; *checked* when shown. |
