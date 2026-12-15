@@ -27,6 +27,28 @@ device battery, so the worker separates two kinds of poll:
   device. Happens at most every `LIVE_BT_EVERY` (60 s), and right after a refresh request
   (the Refresh button, opening the flyout, a device being plugged in or removed).
 
+### Power use
+
+- **Efficiency mode.** `set_efficiency_mode` turns on EcoQoS for the process
+  (`SetProcessInformation`, `ProcessPowerThrottling`): Windows may run it slower, on
+  efficient cores, and Task Manager shows the efficiency leaf. It is turned off while
+  the flyout is open (`open_flyout`) so its animation stays smooth, and back on when it
+  closes (`WM_DESTROY`).
+- **Pause.** `register_power_notifications` asks for session lock/unlock
+  (`WTSRegisterSessionNotification` → `WM_WTSSESSION_CHANGE`) and the display state
+  (`GUID_CONSOLE_DISPLAY_STATE` → `WM_POWERBROADCAST`). While the session is locked or the
+  display is off (`paused()`), the worker blocks on its channel instead of polling and the
+  charging pulse stops. On return, `power_state_changed` sends a refresh, which wakes the
+  worker for a live poll, so alerts that came due are shown then.
+- **Energy saver.** `GUID_ENERGY_SAVER_STATUS` (Windows 11; the GUID is defined in
+  `main.rs` as windows-sys lacks it) and the older `GUID_POWER_SAVING_STATUS` set `SAVER`.
+  With it on there is no pulse, regular polls are `SAVER_SLOWDOWN` (4×, 60 s) apart and
+  live Bluetooth reads `SAVER_LIVE_SLOWDOWN` (5×, 5 min) apart.
+
+The states are atomics (`LOCKED`, `DISPLAY_OFF`, `SAVER`) read by both threads. Windows
+sends each power setting's current value right after registration, so the state is
+correct from the start.
+
 ## Windows
 
 | Class | Window | Purpose |
@@ -115,8 +137,8 @@ with `NIF_TIP | NIF_SHOWTIP`: with `NOTIFYICON_VERSION_4` an update without
 `NIF_SHOWTIP` turns the standard tooltip off, which an icon-only change (a style switch,
 a pulse frame) used to do.
 
-**Charging pulse.** While any tray icon shows a charging device and Windows' *Animation
-effects* are on (`animations_enabled`, `SPI_GETCLIENTAREAANIMATION`), `update_tray`
+**Charging pulse.** While any tray icon shows a charging device, Windows' *Animation
+effects* are on, Energy saver is off and the PC is in use (see [Power use](#power-use)) (`animations_enabled`, `SPI_GETCLIENTAREAANIMATION`), `update_tray`
 starts `PULSE_TIMER` (`PULSE_TICK_MS`, 125 ms); otherwise it stops it and icons are
 drawn steady. Each tick, `pulse_tick` takes a cosine over `PULSE_MS` (2.4 s) from
 `GetTickCount64`, quantised to `PULSE_STEPS` (12) levels, and calls `update_tray` only
