@@ -6,7 +6,7 @@ The flyout is the panel that opens from the tray icon. It's a Win32 window whose
 | View | Content |
 | --- | --- |
 | `Main` | Header "Battery"; one card per visible device (icon, name, pin mark, percentage, status line with time left, level bar, details chevron); footer with the update time, a hint, the settings and refresh buttons. |
-| `Details(i)` | Back button, device name and a ⚙ button (that device's settings); summary card (large percentage, status, time left); history graph with a 24 h / 7 days switch, and in the week a button per day to show it on its own (see [Battery history](Battery-history#the-graph)). |
+| `Details(i)` | Back button, device name and a ⚙ button (that device's settings); summary card (large percentage, status, time left); history graph of today with ‹ › to the days before, and a Day / 7 days switch; in the week a button per day to show it on its own (see [Battery history](Battery-history#the-graph)). |
 | `Settings` | Back button; *Devices*: per device a card with **Show** (switch) and an expandable **Settings** row with two groups under small headings, lines only between the groups: *Notifications* (**Low battery** level, **When fully charged** switch) and *Settings* (**Pin to tray** switch, **Tray icon** Number or Ring, **Keep tray icon when disconnected** switch, **Remove device**); a footer band with **Start with Windows** and the **update card** (see [Updater](Updater)). |
 
 ## Model, targets and actions
@@ -130,11 +130,11 @@ button is released over the same target. Mouse use hides the focus ring
 | Shift+Tab / Up / Left | Previous control. |
 | Home / End | First / last control. |
 | Enter / Space | Run the focused control's action. |
-| Esc | In settings or details: back; on the main view: close. From one day's history chart: back to the week. |
-| Backspace, Alt+Left | Back (Backspace from one day's chart: back to the week). |
+| Esc | In settings or details: back; on the main view: close. From the week's history chart: back to today. |
+| Backspace, Alt+Left | Back (Backspace from the week's chart: back to today). |
 
 After choosing a span, focus stays on the same control if the new chart has it (‹ › stay
-on ‹ ›), else moves to the 7 days switch (`App::refocus`, applied after the next paint).
+on ‹ ›), else moves to the switch's segment for what is shown (`App::refocus`, applied after the next paint).
 
 Opening the flyout from the keyboard (Enter on the tray icon) shows the focus ring at
 once. The focus ring is the WinUI focus visual: 2 px outer and 1 px inner stroke.

@@ -63,9 +63,9 @@ order as keyboard focus, then adds static text:
 | `FullCharge(i)`, `KeepOffline(i)`, `Startup` | check button | Their labels; *checked* when on. |
 | `Update` | push button | What a press does ("Check for updates", "Update 1.2.0"…); description: version and status. |
 | status line (main) | static text | "Updated 22:58" or "Refreshing…". |
-| `Span(Hours24)`, `Span(Week)` | check button | "History: 24 h" / "History: 7 days"; *pressed* when chosen (7 days also while a day is shown). |
+| `Week(false)`, `Week(true)` | check button | "History: Day" / "History: 7 days"; *pressed* when chosen. |
 | `Span(Day(n))` | push button | In the week chart the day's name ("Mon, December 14", "Today"); from a day "Previous day: …" / "Next day: …"; description "History". |
-| summary, graph (details) | static text | The full reading; the graph for the shown span, "History, 7 days: 95% → 40% (12–100%)". |
+| summary, graph (details) | static text | The full reading; the graph for the shown day or week, "History, Today: 95% → 40% (12–100%)". |
 
 Targets scrolled out of the list's visible band get `STATE_OFFSCREEN`. The window's
 title (`flyout_title`) lists all devices, so Narrator reads the battery levels as soon as

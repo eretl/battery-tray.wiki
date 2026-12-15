@@ -1,6 +1,6 @@
 # Battery history
 
-`history.rs` keeps a week of battery samples per device. They feed the **history graph** (last 24 hours, the week, or one day)
+`history.rs` keeps a week of battery samples per device. They feed the **history graph** (one day, or the week)
 in the details view and the **time-left estimate** ("About 4 h left", "Full in 40 min")
 in the main view, the details view and the accessible names.
 
@@ -61,18 +61,17 @@ Unit tests cover a steady discharge, a charging run and too little data.
 ## The graph
 
 `render_details` (`ui.rs`) draws the device's samples for a time window, 0–100 % with
-gridlines at 0, 50 and 100 %. The window is `FlyoutModel::span` (`ui::Span`), chosen with
-the **24 h | 7 days** switch in the card's header:
+gridlines at 0, 50 and 100 %. The window is `FlyoutModel::span` (`ui::Span`):
 
 | Span | Window | Time axis |
 | --- | --- | --- |
-| `Hours24` (when details open) | the last 24 hours | "24 h ago", "12 h ago", "Now" |
-| `Week` | the last 7 local calendar days, today included | the weekday under each day's column ("Mon"); each column is a button to that day |
-| `Day(n)` | local day `n` (0 = today, 1 = yesterday, … 6), 0:00 to 24:00 | 0:00, 6:00, 12:00, 18:00, 24:00 with gridlines |
+| `Day(n)` (`Day(0)`, today, when details open) | local day `n` (0 = today, 1 = yesterday, … 6), 0:00 to 24:00 | 0:00, 6:00, 12:00, 18:00, 24:00 with gridlines |
+| `Week` | the last 7 local calendar days, today included | the weekday under each day's column ("Mon"); each column is a button to that day (`Action::Span(Day(n))`) |
 
-In the day chart the header shows the day's name ("Mon, December 14", or "Today") between
-‹ and › buttons that step to the day before and after, within the week. The 7 days
-segment stays selected and goes back to the week; so do Esc and Backspace.
+The day chart's header shows the day's name ("Today", "Mon, December 14") between ‹ and ›
+buttons that step to the day before and after, within the week (today has no ›). The
+**Day | 7 days** switch at the right (`Action::Week(bool)`) goes to the week, and from it
+back to today; so do Esc and Backspace from the week.
 
 `chart_runs` turns the samples into the lines to draw: runs split at gaps (`GAP`; the line
 breaks where the device was off), a connected device's last run carried on to now, and
