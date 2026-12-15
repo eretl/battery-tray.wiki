@@ -69,9 +69,21 @@ are cheap):
 collection (interface 2, usage page FF00, usage 02; reports of 20 bytes, ID `0x11`):
 
 1. `root.getFeature(0x1000)`: `11 <index> 00 0A 10 00`. The reply's byte 4 is the index
-   of the *Battery Level Status* feature (0 = not supported).
-2. Call function 0 of that feature: `11 <index> <feature> 0A`. Reply byte 4 is the level
-   in percent, byte 6 the status (0 = discharging, 1–3 = recharging / almost full / full).
+   of the *Battery Level Status* feature (0 = not supported). If the device has it, call
+   its function 0 (`battery_1000`): byte 4 is the level in percent, byte 6 the status
+   (0 = discharging, 1–3 = recharging / almost full / full).
+2. Otherwise `getFeature(0x1004)`, *Unified Battery* (most mice since 2021):
+   getCapabilities (function 0; byte 5 bit 1 = reports a percentage), then getStatus
+   (function 1, `battery_1004`): byte 4 percent, byte 5 level bits (1 critical, 2 low,
+   4 good, 8 full; used for level-only devices: 5 / 20 / 60 / 100 %), byte 6 charging
+   (0 discharging, 1–2 charging, 3 full).
+3. Otherwise `getFeature(0x1001)`, *Battery Voltage* (`battery_1001`): bytes 4–5 are
+   millivolts (big-endian), turned into percent with the Li-ion curve Linux uses
+   (`hidpp20_map_battery_capacity`, 4186 mV = 100 %); byte 6 bit 7 = on external power,
+   bits 0–2 0 / 1 = charging / full.
+
+The same order as the Linux driver (`hid-logitech-hidpp.c`). A device that doesn't
+answer stops at the first lookup, so an asleep mouse costs one timeout, not three.
 
 Replies are matched on device index, feature and software ID (`0x0A`, low nibble of byte
 3). An error reply (feature `0xFF`), for example when the mouse is asleep or off, means
@@ -79,8 +91,18 @@ Replies are matched on device index, feature and software ID (`0x0A`, low nibble
 
 Entries: `G305` (receiver `046D:C53F`, device index 1); `PRO_X_2` (below).
 
-Newer devices may only have feature `0x1004` (Unified Battery), which reports the level
-differently; it's not implemented yet.
+**Other LIGHTSPEED receivers: the `Lightspeed` add-in.** One receiver ID is used by
+several models, so these can't be fixed `HidSpec`s. `Lightspeed` (a `Provider`) finds
+receivers in `RECEIVERS` (`C539 C53A C541 C543 C545 C547 C54D`, the gaming receivers of
+Linux `hid-logitech-dj`; C53F stays the `G305` entry so its name and settings don't
+change) by one enumeration of all Logitech HID devices, at most once a minute or on a
+manual refresh, and reads device index 1 with `hidpp20_battery`. The first time a device
+answers, it is named from feature `0x0005` *Device Name and Type* (getCount, then
+getDeviceName in 16-byte chunks; `display_name` adds "Logitech "), and its type gives
+the kind (0/2 keyboard, 8 headset, else mouse). Names are kept in `ReceiverNames`
+(`PID<TAB>m|k|h<TAB>name`), so a device that is off or whose receiver is unplugged
+stays listed as not connected. Bolt and Unifying receivers (several devices each) are
+not read yet.
 
 **LIGHTSPEED headsets without HID++.** The PRO X 2 LIGHTSPEED receiver (`046D:0AF7`)
 doesn't speak HID++. Its battery answers on vendor interface 3 (usage page FFA0, usage

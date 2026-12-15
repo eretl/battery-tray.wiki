@@ -26,7 +26,7 @@ or a change to one, in the same commit.
 | `src/tests/translations.rs` | Every key the app uses is in `en.lang`; every language has every key, none empty, no unknown or duplicate keys; `{}` placeholders match English. | Missing or broken translations |
 | `src/tests/perf.rs` | Release only. Budgets for: a tray icon at 16 and 32 px in both styles, a full charging-pulse cycle, each flyout view at 200 % with six devices, `icons::get` (cached lookup), alerts for 200 devices. | Performance regressions |
 | `src/icons.rs` (`mod tests`) | Every built-in SVG icon parses and draws; path commands; masks and the idle/charging classes; device-name file names. | Broken icon files |
-| `src/devices/logitech.rs`, `src/devices/valve.rs` | Device report parsers: the PRO X 2 LIGHTSPEED battery, power-off and other frames (including the frame read from a real headset in the Linux patch); Valve status reports. | Misread devices |
+| `src/devices/logitech.rs`, `src/devices/valve.rs` | Device report parsers: HID++ battery replies of features 0x1000, 0x1004 (percent and level-only) and 0x1001 (voltage curve, charging flags), device names and types, saved receiver names; the PRO X 2 LIGHTSPEED battery, power-off and other frames (including the frame read from a real headset in the Linux patch); Valve status reports. | Misread devices |
 | `src/history.rs`, `src/updater.rs` | Time-left estimate, duration text, version comparison, JSON field extraction. | Wrong behaviour |
 
 ## How the UX checks work
