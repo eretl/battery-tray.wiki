@@ -38,7 +38,7 @@ cargo build --release --features dev
 | `--tray-menu` | Open the tray menu at startup. |
 | `--test-alert` | The first device's first reading is 9 %, to trigger a low-battery notification. |
 | `--test-toast [keep]` | Show a sample notification, print whether Windows accepted it, remove it (unless `keep`). |
-| `--render-test <dir>` | Write tray icons (sizes, kinds, states, light and dark) as raw RGBA files. |
+| `--render-test <dir>` | Write tray icons (sizes, kinds, states, both styles, light and dark) as raw RGBA files; ring style files end in `_ring`. |
 | `--render-flyout <dir> [scale]` | Draw the main, settings (closed and open) and details views with the live readings, without a window, as `<view>_<w>x<h>.bgra` (premultiplied BGRA). Used for the README screenshots and layout checks in every language (`BATTERY_TRAY_LANG`). |
 | `--render-app-icon <dir>` | Write the app icon sizes for `assets/make-icon.py`. |
 

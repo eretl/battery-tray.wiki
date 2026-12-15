@@ -26,10 +26,10 @@ life of the process, so changed files are picked up after a restart.
 
 | Caller | Uses |
 |---|---|
-| `ui::tray_icon` | `render` for the shapes, `number_box` for where the percentage goes. Used for tray icons and the notification image. |
+| `ui::tray_icon` | `render` for the shapes, `number_box` for where the percentage goes (number style); `render` at a smaller size inside the ring (ring style). Used for tray icons and the notification image. |
 | `ui::device_glyph` | `glyph`: the Segoe Fluent Icons character (`data-glyph`) drawn next to the device in the flyout, settings and details. |
 
-`TrayEntry::drawn` includes the device name, so a pinned device with its own icon file is
+`TrayEntry::drawn` includes the device name (and the tray style), so a pinned device with its own icon file is
 redrawn when the icon's device changes.
 
 ## Parsing

@@ -56,6 +56,7 @@ order as keyboard focus, then adds static text:
 | `Show(i)` | check button | "*Device*: Show"; *checked* when shown. |
 | `Expand(i)` | push button | "*Device*: Notifications"; *expanded* / *collapsed*; action Expand / Collapse; description "Low battery: 20%. When fully charged: Off." |
 | `Alerts(i)` | combo box | "*Device*: Low battery"; value "20%" or "Off"; *has popup*. |
+| `TrayStyle` | combo box | "Tray icon"; value "Number" or "Ring"; *has popup*. |
 | `FullCharge(i)`, `Startup` | check button | Their labels; *checked* when on. |
 | `Update` | push button | What a press does ("Check for updates", "Update 1.2.0"…); description: version and status. |
 | status line (main) | static text | "Updated 22:58" or "Refreshing…". |

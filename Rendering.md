@@ -64,8 +64,9 @@ caution at 11–20 %, critical at 10 % or below.
 
 ## Tray icons
 
-`tray_icon(n, kind, name, state, theme)` draws an `n × n` icon (16, 20, 24 or 32 px,
-from the DPI):
+`tray_icon(n, kind, name, state, style, theme)` draws an `n × n` icon (16, 20, 24 or
+32 px, from the DPI) in one of two styles (`TrayStyle`, chosen in Settings → Tray icon).
+`TrayStyle::Number`, the default:
 
 - A device outline (mouse, headset, gamepad, keyboard, or a battery for other
   Bluetooth devices) with the **percentage written inside it**, sized to fit
@@ -75,6 +76,18 @@ from the DPI):
   or sits in the corner with a cut-out ring, as the SVG file draws it.
 - At 20 % or below (not charging), the number turns caution or critical.
 - No state: a dash, in `text2`.
+
+`TrayStyle::Ring` draws the level as a ring around a smaller outline:
+
+- The ring is whole pixels thick (`round(0.11 n)`, at least 2: 2 px at 16–20 px, 3 at
+  24, 4 at 32), on the icon's edge. Its track is the ink at 30 % opacity; the filled part
+  (`Canvas::arc`) runs clockwise from 12 o'clock over `level` % of the circle, with round
+  ends, in the ink or, at 20 % or below, the caution or critical colour.
+- Inside, after a 1–2 px gap, the device's SVG icon is drawn at the remaining size,
+  without the number; while charging it shows its ⚡ as in the number style.
+- No state: only the track and the outline, in `text2`.
+
+The notification image (`check_alerts`) uses the same style as the tray.
 
 `tray::hicon_from_rgba` turns the pixels into an `HICON` (32-bit with alpha).
 

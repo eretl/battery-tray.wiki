@@ -7,7 +7,7 @@ The flyout is the panel that opens from the tray icon. It's a Win32 window whose
 | --- | --- |
 | `Main` | Header "Battery"; one card per visible device (icon, name, pin mark, percentage, status line with time left, level bar, details chevron); footer with the update time, a hint, the settings and refresh buttons. |
 | `Details(i)` | Back button and device name; summary card (large percentage, status, time left); "Last 24 hours" graph (see [Battery history](Battery-history)). |
-| `Settings` | Back button; *Devices*: per device a card with **Show** (switch) and an expandable **Notifications** row (**Low battery** level, **When fully charged** switch); a footer band with **Start with Windows** and the **update card** (see [Updater](Updater)). |
+| `Settings` | Back button; *Devices*: per device a card with **Show** (switch) and an expandable **Notifications** row (**Low battery** level, **When fully charged** switch); a footer band with **Tray icon** (Number or Ring), **Start with Windows** and the **update card** (see [Updater](Updater)). |
 
 ## Model, targets and actions
 
@@ -41,6 +41,7 @@ the card.
 | `Expand(i)` | settings: Notifications row | Open/close that device's notification options (one at a time); scrolls so the card is fully visible. |
 | `Alerts(i)` | settings: Low battery | Opens the level drop-down (`choose_alert_level`); saves `AlertLevels`. |
 | `FullCharge(i)` | settings: When fully charged | Toggles the device in `FullAlerts`. |
+| `TrayStyle` | settings: Tray icon | Opens the style drop-down (`choose_tray_style`); saves `TrayStyle` and redraws the tray icons. |
 | `Startup` | settings | Writes or removes the Run entry. |
 | `Update` | settings: update card | Check, or install what the check found (`start_update`). |
 
@@ -61,7 +62,7 @@ Logical sizes (`ui.rs`), multiplied by the DPI scale:
 | `DEVICE_HEAD_H`, `SUBROW_H` | 52, 48 | Settings card header; each row below it. |
 | `DEVICE_H` | 100 | Settings card, closed (header + Notifications row). |
 | `EXPAND_H` | 96 | Extra height of the open card (Low battery + When fully charged). |
-| `STARTUP_H`, `ABOUT_H` | 52, 64 | Start with Windows card, update card. |
+| `STARTUP_H`, `ABOUT_H` | 52, 64 | Tray icon and Start with Windows cards (one each), update card. |
 | `SUMMARY_H`, `CHART_H` | 72, 188 | Details view cards. |
 
 `main_height(rows)`, `settings_height(devices, expanded)` and `details_height()` give

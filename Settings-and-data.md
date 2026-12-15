@@ -12,6 +12,7 @@ access is the manual update check (see [Updater](Updater)).
 | … → `AlertLevels` | `REG_SZ` | `name<TAB>level` lines; 0 = off. Devices not listed use 20 %. | Settings → Low battery |
 | … → `FullAlerts` | `REG_SZ` | Device names with the fully-charged notification on, one per line. | Settings → When fully charged |
 | … → `NoAlerts` | `REG_SZ` | Old (before alert levels): names with alerts off. Read once as level 0, cleared on the next save. | — |
+| … → `TrayStyle` | `REG_SZ` | `number` (default) or `ring`. | Settings → Tray icon |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `BatteryTray` | `REG_SZ` | `"<path>\BatteryTray.exe"` | Settings → Start with Windows; the installer's task. Rewritten at each start if the exe moved. |
 | `HKCU\Software\Classes\AppUserModelId\BatteryTray` | key | `DisplayName`, `IconUri`: the notification identity. | Every start (`toast::register`) |
 
