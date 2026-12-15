@@ -17,6 +17,7 @@
 **Building**
 - [Build and release](Build-and-release)
 - [hid-probe](hid-probe)
+- [Testing](Testing)
 
 **Repository**
 - [README](https://github.com/eretl/battery-tray#readme)

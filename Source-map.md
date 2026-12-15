@@ -1,13 +1,14 @@
 # Source map
 
-About 6,000 lines of Rust. Line counts are approximate.
+About 7,400 lines of Rust, 800 of them tests. Line counts are approximate.
 
 ## The app (`src/`)
 
 | File | Lines | Contents |
 | --- | ---: | --- |
-| `main.rs` | 1,680 | Entry point, `App` state, the app window (`app_proc`), tray icons (`update_tray`), the flyout window (`open_flyout`, `flyout_proc`, `paint_flyout`, `perform`, keyboard and mouse), settings storage, alerts (`check_alerts`), the poll worker, the flyout's accessibility model. See [Architecture](Architecture). |
-| `ui.rs` | 1,300 | Software renderer (`Canvas`), fonts, `Theme`, tray icon and app icon drawing, flyout layout and rendering (`render_flyout`: main, settings and details views), `FlyoutModel`, `Action`, `Target`. See [Rendering](Rendering) and [Flyout and settings](Flyout-and-settings). |
+| `main.rs` | 1,880 | Entry point, `App` state, the app window (`app_proc`), tray icons (`update_tray`, `tray_keys`, `lowest_of`, `clamp_tip`), the flyout window (`open_flyout`, `flyout_proc`, `paint_flyout`, `perform`, keyboard and mouse), settings storage, alerts (`check_alerts`), the poll worker, power use, the flyout's accessibility model. See [Architecture](Architecture). |
+| `alerts.rs` | 110 | Low-battery and fully-charged decisions (`Alerts::check`, `Alerts::snooze`), without Windows calls. See [Notifications](Notifications). |
+| `ui.rs` | 1,570 | Software renderer (`Canvas`), fonts, `Theme`, tray icon and app icon drawing, flyout layout and rendering (`render_flyout`: main, settings and details views), `FlyoutModel`, `Action`, `Target`. See [Rendering](Rendering) and [Flyout and settings](Flyout-and-settings). |
 | `a11y.rs` | 520 | MSAA `IAccessible` COM object written by hand (vtable, `VARIANT`, `BSTR`), `Model`/`Item`/`Provider`, `get_object`, `notify`. See [Accessibility](Accessibility). |
 | `menu.rs` | 370 | Windows 11 style popup menu with its own modal loop: `menu::show`, `Item`, `Place`. See [Flyout and settings](Flyout-and-settings#menus). |
 | `icons.rs` | 870 | Device icons from SVG files: lookup (`get`), a minimal XML and SVG path parser, a coverage rasterizer with masks and pixel snapping. See [Device icons](Device-icons). |
@@ -16,7 +17,8 @@ About 6,000 lines of Rust. Line counts are approximate.
 | `history.rs` | 210 | `History`: sample file, recording, time-left estimate, duration text. See [Battery history](Battery-history). |
 | `tray.rs` | 180 | `NotifyIcon`: `Shell_NotifyIcon` wrapper with stable GUIDs, icon from RGBA pixels, balloon fallback, icon rectangle. |
 | `dev.rs` | 160 | Developer options, compiled only with `--features dev`. See [Build and release](Build-and-release#developer-options). |
-| `i18n.rs` | 100 | `strings!` macro generating `Strings`, language file loading and selection, `tr()`. See [Translations](Translations). |
+| `i18n.rs` | 150 | `strings!` macro generating `Strings`, language file loading and selection, `tr()`; in tests a per-thread language (`set_test_language`). See [Translations](Translations). |
+| `tests/` | 800 | The test suite: `behaviour.rs`, `ux.rs`, `translations.rs`, `perf.rs`, helpers in `mod.rs`. See [Testing](Testing). |
 
 ### `src/devices/`
 
@@ -50,7 +52,9 @@ See [Device add-ins](Device-add-ins).
 - **Coordinates.** Layout constants in `ui.rs` are in logical pixels (96 DPI). Rendering
   multiplies by `s` (scale = DPI / 96). `Target` rectangles are in physical pixels.
 - **Colours.** `ui::Rgba` is `[f32; 4]`, straight (not premultiplied) alpha. Canvases
-  are converted to premultiplied BGRA only when blitting.
+  store premultiplied 8-bit RGBA, swapped to BGRA when blitting.
+- **Tests.** Logic worth testing goes in pure functions; every change updates the tests
+  ([Testing](Testing)).
 - **Device names are keys.** Pinning, hiding, alert levels and history all use the
   reading's `name`. Changing a device's name loses its settings.
 - **Strings** shown to users come from `i18n::tr()`, never from literals.

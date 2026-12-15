@@ -26,6 +26,7 @@ works, for people who want to change it or add devices.
 | [Settings and data](Settings-and-data) | Everything the app stores, and where. |
 | [Build and release](Build-and-release) | Cargo setup, the `dev` feature, CI, the installer, publishing a release. |
 | [hid-probe](hid-probe) | The separate tool for finding out how a device reports its battery. |
+| [Testing](Testing) | The test suite: behaviour, UX renders in every language, translations, performance budgets. |
 
 ## At a glance
 

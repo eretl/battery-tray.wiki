@@ -1,0 +1,94 @@
+# Testing
+
+```powershell
+cargo test --release
+```
+
+The tests are unit tests inside the binary crate (`#[cfg(test)] mod tests` in `main.rs`
+plus a few `#[cfg(test)]` blocks next to the code they test). They need no device,
+window or registry: everything they check is a pure function or an offscreen render.
+CI runs them on every push (`cargo test --release --locked`).
+
+Run them in **release**: the performance budgets are checked only there (the app ships
+as a release build, and debug builds are 10–50× slower). `cargo test` in debug runs
+everything else.
+
+**Keep them updated.** Every change to behaviour, layout or drawing comes with a test,
+or a change to one, in the same commit.
+
+## What is tested
+
+| File | Checks | Finds |
+| --- | --- | --- |
+| `src/tests/behaviour.rs` | Alerts (`alerts::Alerts::check`): low then critical, each once; straight to critical; 5 % recovery margin before alerting again; charging clears an alert (and its toast); snooze waits 30 minutes and is cancelled by charging; "off" never alerts; levels at or under 10 % have no second step; disconnected devices are ignored; "fully charged" once per charge, also when a device stops reporting charging at 100 %, only with the option on and after a charge; alerts are per device. Which devices get their own tray icon (`tray_keys`), which one the shared icon shows (`lowest_of`), tooltip text (`describe`) and its fitting into Windows' limit (`clamp_tip`). | Wrong behaviour |
+| `src/tests/ux.rs` | Renders the main, settings (closed, a device open, the last device open while scrolled) and details views in **every language**, at 100 %, 150 % and 200 %, light and dark, with no devices, two everyday ones, and six awkward ones (very long and wide names, Chinese name, offline, 0 %, 100 %, charging), and every update state. Checks every text run stays inside the window, does not overlap another, and has contrast ≥ 4.5:1 (icons and large text ≥ 3:1) against what is actually drawn behind it; every click target is at least 24 × 24 logical px (WCAG 2.5.8), inside the window, and either nested in or apart from other targets. Tray icons: text contrast ≥ 4.5:1 on dark, light and accent-coloured taskbars for six accent colours; each device kind and the charging state look different in both styles; the low-battery colour appears at 15 % and 5 % but not at 80 %. | UX problems: clipped or overlapping text after a translation or layout change, unreadable colours, targets too small or overlapping |
+| `src/tests/translations.rs` | Every key the app uses is in `en.lang`; every language has every key, none empty, no unknown or duplicate keys; `{}` placeholders match English. | Missing or broken translations |
+| `src/tests/perf.rs` | Release only. Budgets for: a tray icon at 16 and 32 px in both styles, a full charging-pulse cycle, each flyout view at 200 % with six devices, `icons::get` (cached lookup), alerts for 200 devices. | Performance regressions |
+| `src/icons.rs` (`mod tests`) | Every built-in SVG icon parses and draws; path commands; masks and the idle/charging classes; device-name file names. | Broken icon files |
+| `src/history.rs`, `src/updater.rs` | Time-left estimate, duration text, version comparison, JSON field extraction. | Wrong behaviour |
+
+## How the UX checks work
+
+`ui::Canvas` records, in test builds only, every text it draws as a `TextRun` (text,
+rectangle, colour, whether it is an icon glyph). `composite` carries the runs of a
+scrolled list into the window canvas, keeping those in the visible band.
+
+For contrast, each view is drawn twice: once normally, and once with
+`Canvas::hide_text` set, which records the runs but draws no text. The background of a
+run is sampled from the second picture (`pixel_over`, laid over the theme's
+`fallback_bg`, as the window has no acrylic in tests), so it is what is really behind
+the text, cards and hover fills included.
+
+`i18n::set_test_language(code)` picks the language for the current test thread
+(`tr()` reads a thread-local in test builds, English by default), so tests in different
+languages can run in parallel.
+
+Failures list every problem found with the case that produced it, for example:
+
+```
+[<lang> <view> x<scale> <light|dark> <n> devices[, device <i> open] scroll <px>] <problem>
+```
+
+## Performance budgets
+
+Times are the best of several runs (other tests run at the same time on every core; the
+best run is the one they slowed down least). Each budget is about 4× the time measured
+on a desktop PC, so slower CI machines pass but a regression does not:
+
+| What | Measured | Budget |
+| --- | ---: | ---: |
+| Tray icon, 32 px | 0.27 ms | 1.5 ms |
+| Charging pulse, 13 frames at 32 px | 3.4 ms | 15 ms |
+| Main view, 200 %, 6 devices | 6 ms | 25 ms |
+| Settings, 200 %, 6 devices, one open | 12 ms | 50 ms |
+| Details, 200 % | 2.4 ms | 10 ms |
+| `icons::get` (cached) | 0.4 µs | 5 µs |
+| Alerts, 200 devices | 14 µs | 100 µs |
+
+To see the times:
+
+```powershell
+$env:PERF_REPORT = 1; cargo test --release perf -- --test-threads=1 --nocapture
+```
+
+## What the tests found
+
+When the suite was written it found, and these were fixed:
+
+- Tooltips were cut at 127 **bytes**, not 127 UTF-16 units, so non-Latin tooltips were
+  cut far too short, and a device's line could be cut in the middle. `clamp_tip` now
+  counts UTF-16 units and drops whole lines.
+- Graph axis labels, "Not connected" and the second footer line used the tertiary text
+  colour, under 4.5:1 in the light theme (3.3:1). They use the secondary colour now.
+- The settings view at 200 % took 22 ms to draw (over one 60 Hz frame), the main view
+  37 ms and a 32 px tray icon 6.8 ms. See [Rendering](Rendering#speed).
+
+## Adding tests
+
+- Behaviour: keep the logic in a pure function (as `alerts.rs`, `tray_keys`,
+  `lowest_of`), then test the function. Helpers in `tests/mod.rs`: `dev(kind, name,
+  level, charging)`, `offline(kind, name)`, `sys_theme(dark, accent_taskbar, accent)`.
+- A new view or control: add it to the cases in `ux.rs`; the layout, contrast and
+  target checks then cover it in every language.
+- A new string: add it to `strings!` in `i18n.rs` and to every `lang/*.lang`; the
+  translation tests fail until all languages have it.

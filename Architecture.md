@@ -73,7 +73,7 @@ Main fields, by area:
 | Readings | `readings`, `have_readings`, `updated` (time text), `refreshing`, `refresh_tx` |
 | Tray | `trays` (one `TrayEntry` per icon: key, `tray::NotifyIcon`, last drawn state), `next_uid` |
 | Settings | `pinned`, `hidden`, `alert_levels`, `full_alerts`, `startup` |
-| Alerts | `alerted`, `remind`, `full_done`, `was_charging` (see [Notifications](Notifications)) |
+| Alerts | `alerts` (`alerts::Alerts`: `alerted`, `remind`, `full_done`, `was_charging`; see [Notifications](Notifications)) |
 | Flyout | `flyout`, `acrylic`, `view`, `targets`, `hover`, `pressed`, `focus`, `focus_visible`, `scroll`, `max_scroll`, `list_band`, `expanded`, `closed_at`, `anim` |
 | Other | `theme` (`SysTheme`), `history`, `update` (`updater::Status`) |
 
@@ -122,7 +122,11 @@ readings, `trim_memory()` returns start-up memory to Windows.
 Each icon's identity is a GUID derived from the exe path and the device name
 (`tray::stable_guid`), so Windows keeps each device's "show in taskbar" setting even when
 icons are created in a different order. The pixels come from `ui::tray_icon` (see
-[Rendering](Rendering#tray-icons)). The tooltip lists every visible device.
+[Rendering](Rendering#tray-icons)). The tooltip lists every visible device. Windows keeps 127 UTF-16 units of it:
+`clamp_tip` drops whole lines from the end to fit (one over-long line is cut at a
+character boundary). Which devices get an icon of their own is `tray_keys(pinned, hidden,
+readings)`, and the device the shared icon shows is `lowest_of(readings, hidden)`; both
+are pure and tested.
 
 Each `NotifyIcon` caches the `HICON`s it has made, by frame (`frames`): a steady icon is
 frame `PULSE_STEPS`, the charging pulse uses frames 0–`PULSE_STEPS`. `NotifyIcon::show`

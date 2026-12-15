@@ -10,7 +10,13 @@ They're Windows notifications (toasts), with a tray balloon as the fallback.
 
 ## When an alert fires: `check_alerts`
 
-Runs on the UI thread after every poll (`main.rs`). State in `App`:
+Runs on the UI thread after every poll (`main.rs`). The decisions are made by
+`alerts::Alerts::check(readings, level_of, full_alerts, now) -> Outcome` in `alerts.rs`,
+a pure function of its inputs and the clock passed in, so it is tested without Windows
+(see [Testing](Testing)). `Outcome.fire` lists the notifications to show, `Outcome.clear`
+the devices whose notification is removed; `check_alerts` does the showing and removing.
+`Alerts::snooze(device, now)` is called by the toast's *Remind me later* button. State
+(`App.alerts` and its settings):
 
 | Field | Meaning |
 | --- | --- |
@@ -23,6 +29,7 @@ Runs on the UI thread after every poll (`main.rs`). State in `App`:
 **Low battery**, for each connected device:
 
 1. Snoozes that are due are dropped, together with `alerted`, so the alert can fire again.
+   A charging device's snooze is dropped too, so the next discharge alerts normally.
 2. If the device is charging, alerts are off for it, or it's more than 5 points above
    its level: the alert is over. Its `alerted` and `remind` entries are cleared and its
    notification is **removed** from the screen and the notification centre
@@ -66,7 +73,7 @@ The XML is built as a string and loaded into an `XmlDocument`; the toast is show
 **Clicks** arrive while the app runs through the toast's `Activated` event, on a WinRT
 thread. The handler reads the arguments and posts `WM_APP_TOAST` to the app window
 (`wParam` = `OPEN` or `SNOOZE`, `lParam` = boxed device name). On the UI thread:
-`SNOOZE` sets `remind[device]` to now + 30 min; `OPEN` brings the app to the foreground
+`SNOOZE` calls `Alerts::snooze`: `remind[device]` = now + 30 min; `OPEN` brings the app to the foreground
 and opens the flyout (if it isn't open already). Shown toasts are kept in a thread-local map so their event
 handlers stay registered.
 

@@ -7,7 +7,7 @@ SDK that comes with the Visual Studio Build Tools.
 
 ```powershell
 cargo build --release            # target\release\battery-tray.exe
-cargo test --release             # unit tests
+cargo test --release             # tests and performance budgets (see Testing)
 ```
 
 - **Edition 2024**; dependencies in `Cargo.toml`: `windows-sys` (Win32), `windows`

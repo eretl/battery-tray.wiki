@@ -6,13 +6,16 @@ exe small and the look identical on every machine, at any DPI.
 
 ## Canvas
 
-`ui::Canvas` is a `w × h` buffer of straight-alpha `Rgba` (`[f32; 4]`) pixels:
+`ui::Canvas` is a `w × h` buffer of premultiplied RGBA pixels, 8 bits a channel (as
+Windows' bitmaps; a 200 % settings frame is about 4 MB). Colours passed in are
+straight-alpha `Rgba` (`[f32; 4]`), and blending maths is done in `f32` (spans of equal
+coverage in 8.8 fixed point):
 
 | Method | Draws |
 | --- | --- |
 | `rect(x, y, w, h, r, c)` | Antialiased rounded rectangle (radius `r`; 0 = square). |
 | `ring(x, y, w, h, r, t, c)` | Rounded-rectangle outline of thickness `t`. |
-| `poly(pts, c, erase)` | Antialiased polygon (scanline coverage); `erase` cuts it out instead. |
+| `poly(pts, c, erase)` | Antialiased polygon (`scan_coverage`); `erase` cuts it out instead. |
 | `bolt(…)` | The ⚡ charging bolt, with a cut-out border. |
 | `text(font, size, x, baseline, s, c)` → width | A line of text. `text_right` aligns to a right edge. |
 | `glyph(ch, size, cx, cy, c)` | One Segoe Fluent Icons glyph, centred. |
@@ -22,6 +25,29 @@ exe small and the look identical on every machine, at any DPI.
 
 Everything takes physical-pixel floats; callers multiply logical sizes by the DPI scale
 `s`. Antialiasing is by coverage, so shapes stay crisp at 100 % and smooth at 150 %.
+
+In test builds the canvas also records every text it draws (`runs`) and can skip drawing
+text (`hide_text`); the UX tests use both. See [Testing](Testing#how-the-ux-checks-work).
+
+### Speed
+
+Hover and scrolling redraw the whole flyout, and a charging tray icon is drawn 13 times
+a cycle (then cached), so the primitives avoid per-pixel work where they can. The
+release build is optimised for size (`opt-level = "z"`), so this matters more than
+usual:
+
+- `scan_coverage(contours, evenodd, box)` fills polygons and SVG paths by scanline: for
+  each of the 4 sample rows per pixel it sorts the edge crossings and counts the samples
+  between them (non-zero or even-odd), instead of testing every sample against every
+  edge. Same 4 × 4 coverage as before, 20–25× faster for icons.
+- `rect` computes the signed distance only near the edges; each row's middle span has
+  one coverage and is filled with `blend_span` (a plain fill when opaque, else an
+  integer blend over bytes that the compiler vectorises).
+- `ring` visits only its band, skipping the inside of the shape.
+- Cards are a `ring` for the stroke plus one `rect` in the card colour already laid over
+  the stroke colour (`over`), instead of two overlapping full rectangles.
+
+Budgets for these are in the performance tests ([Testing](Testing#performance-budgets)).
 
 ## Fonts
 

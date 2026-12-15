@@ -57,7 +57,8 @@ icon. The `viewBox` is scaled to fit, keeping its aspect.
 - Rendering walks the tree (`Ctx::node`) with inherited `fill`, `stroke`,
   `stroke-width` and `fill-rule`. Each element becomes a `Layer` (premultiplied
   luminance and alpha) that is composited source-over onto its parent.
-- Fills: non-zero or even-odd winding, 4 × 4 samples per pixel (`cover`). Strokes: the
+- Fills: non-zero or even-odd winding, 4 × 4 samples per pixel (`cover`, by scanline
+  with `ui::scan_coverage`). Strokes: the
   distance to each segment, 4 × 4 samples (`cover_stroke`); butt-ish caps, no joins.
 - `class="idle"` / `class="charging"`: elements skipped in the other state.
 - `class="number"` / `class="ring"`: elements skipped in the other style, if the icon
