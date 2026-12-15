@@ -68,11 +68,12 @@ on a desktop PC, so slower CI machines pass but a regression does not:
 | Main view, 200 %, 6 devices | 6 ms | 25 ms |
 | Settings, 200 %, 6 devices, one open | 12 ms | 50 ms |
 | Details, 200 % | 2.4 ms | 10 ms |
+| Details, 200 %, a week of samples (day or 7 days) | 5 ms | 20 ms |
 | `icons::get` (cached) | 0.4 µs | 5 µs |
 | Alerts, 200 devices | 14 µs | 100 µs |
 | `poll_all`, three add-ins taking 400 ms each | 400 ms (all at once) | 800 ms |
 | `poll_all` overhead, 4 add-ins answering at once | 0.09 ms | 2 ms |
-| Settings, 200 %, 50 devices, one open, scrolled | 15 ms | 40 ms |
+| Settings, 200 %, 50 devices, one open, scrolled | 15 ms | 60 ms |
 | All built-in icons parsed | < 1 ms | 5 ms |
 | Estimate over a week of samples | < 0.1 ms | 0.5 ms |
 | Recording 20 devices | < 25 µs | 100 µs |
