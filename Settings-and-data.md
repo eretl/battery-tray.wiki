@@ -15,7 +15,8 @@ access is the manual update check (see [Updater](Updater)).
 | … → `SeenDevices` | `REG_SZ` | Devices that have reported a battery level on this PC, one per line; only these are listed. | Grows by itself; Settings → Remove device takes one out |
 | … → `OfflineIcons` | `REG_SZ` | Lines of `name<TAB>1` (keep the pinned tray icon, dimmed with a ✕, while disconnected) or `name<TAB>0` (remove it). Devices not listed: kept for mice, headsets and keyboards, removed for others. | Settings → Keep tray icon when disconnected |
 | … → `NoAlerts` | `REG_SZ` | Old (before alert levels): names with alerts off. Read once as level 0, cleared on the next save. | — |
-| … → `TrayStyle` | `REG_SZ` | `number` (default) or `ring`. | Settings → Tray icon |
+| … → `TrayStyles` | `REG_SZ` | Per device: `name<TAB>number` or `name<TAB>ring`, one per line. | Settings → device → Tray icon |
+| … → `TrayStyle` | `REG_SZ` | `number` or `ring`: the style of devices without their own (set by versions before 1.1.3, where it was one setting for all). | No longer changed |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` → `BatteryTray` | `REG_SZ` | `"<path>\BatteryTray.exe"` | Settings → Start with Windows; the installer's task. Rewritten at each start if the exe moved. |
 | `HKCU\Software\Classes\AppUserModelId\BatteryTray` | key | `DisplayName`, `IconUri`: the notification identity. | Every start (`toast::register`) |
 

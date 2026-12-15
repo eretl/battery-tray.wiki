@@ -91,7 +91,7 @@ caution at 11–20 %, critical at 10 % or below.
 ## Tray icons
 
 `tray_icon(n, kind, name, state, style, pulse, theme)` draws an `n × n` icon (16, 20, 24 or
-32 px, from the DPI) in one of two styles (`TrayStyle`, chosen in Settings → Tray icon).
+32 px, from the DPI) in one of two styles (`TrayStyle`, chosen per device in Settings → device → Settings → Tray icon; `tray_style_of`).
 `TrayStyle::Number`, the default:
 
 - A device outline (mouse, headset, gamepad, keyboard, or a battery for other

@@ -6,8 +6,8 @@ The flyout is the panel that opens from the tray icon. It's a Win32 window whose
 | View | Content |
 | --- | --- |
 | `Main` | Header "Battery"; one card per visible device (icon, name, pin mark, percentage, status line with time left, level bar, details chevron); footer with the update time, a hint, the settings and refresh buttons. |
-| `Details(i)` | Back button and device name; summary card (large percentage, status, time left); "Last 24 hours" graph (see [Battery history](Battery-history)). |
-| `Settings` | Back button; *Devices*: per device a card with **Show** (switch) and an expandable **Notifications and tray icon** row (**Low battery** level, **When fully charged** switch, **Keep tray icon when disconnected** switch, **Remove device**); a footer band with **Tray icon** (Number or Ring), **Start with Windows** and the **update card** (see [Updater](Updater)). |
+| `Details(i)` | Back button, device name and a ⚙ button (that device's settings); summary card (large percentage, status, time left); "Last 24 hours" graph (see [Battery history](Battery-history)). |
+| `Settings` | Back button; *Devices*: per device a card with **Show** (switch) and an expandable **Settings** row with two groups under small headings, lines only between the groups: *Notifications* (**Low battery** level, **When fully charged** switch) and *Settings* (**Tray icon** Number or Ring, **Keep tray icon when disconnected** switch, **Remove device**); a footer band with **Start with Windows** and the **update card** (see [Updater](Updater)). |
 
 ## Model, targets and actions
 
@@ -38,12 +38,13 @@ the card.
 | `OpenSettings` / `Back` | gear / back arrow | Switch view; focus moves to a sensible control for keyboard users. |
 | `Refresh` | main: refresh button | `request_refresh`: wakes the poll worker for a live poll. |
 | `Show(i)` | settings | Hide/show the device in the flyout and tray; saves `Hidden`. |
-| `Expand(i)` | settings: Notifications and tray icon row | Open/close that device's options (one at a time); scrolls so the card is fully visible. |
+| `DeviceSettings(i)` | details: ⚙ | Open Settings with that device's card open and scrolled into view; Back returns to the details (`back_to`). |
+| `Expand(i)` | settings: a device's Settings row | Open/close that device's options (one at a time); scrolls so the card is fully visible. |
 | `Alerts(i)` | settings: Low battery | Opens the level drop-down (`choose_alert_level`); saves `AlertLevels`. |
 | `FullCharge(i)` | settings: When fully charged | Toggles the device in `FullAlerts`. |
 | `KeepOffline(i)` | settings: Keep tray icon when disconnected | Stores the opposite of the device's current setting in `OfflineIcons` (the default comes from its kind, see `keeps_offline_icon`) and updates the tray. |
 | `Remove(i)` | settings: Remove device | Opens a one-item confirmation menu; choosing it forgets the device (`confirm_remove`, see [Architecture](Architecture#what-happens-when-readings-arrive)). |
-| `TrayStyle` | settings: Tray icon | Opens the style drop-down (`choose_tray_style`); saves `TrayStyle` and redraws the tray icons. |
+| `TrayStyle(i)` | settings: a device's Tray icon | Opens the style drop-down (`choose_tray_style`); saves the device's style in `TrayStyles` and redraws the tray icons. |
 | `Startup` | settings | Writes or removes the Run entry. |
 | `Update` | settings: update card | Check, or install what the check found (`start_update`). |
 
@@ -62,8 +63,9 @@ Logical sizes (`ui.rs`), multiplied by the DPI scale:
 | `FOOTER_H` | 56 | Main view footer. |
 | `SUBHEAD_H` | 36 | "Devices" heading. |
 | `DEVICE_HEAD_H`, `SUBROW_H` | 52, 48 | Settings card header; each row below it. |
-| `DEVICE_H` | 100 | Settings card, closed (header + Notifications and tray icon row). |
-| `EXPAND_H` | 192 | Extra height of the open card (Low battery, When fully charged, Keep tray icon when disconnected, Remove device). |
+| `DEVICE_H` | 100 | Settings card, closed (header + Settings row). |
+| `GROUP_H` | 36 | A group heading in the open card (Notifications, Settings). |
+| `EXPAND_H` | 312 | Extra height of the open card: two headings and five rows (Low battery, When fully charged, Tray icon, Keep tray icon when disconnected, Remove device). |
 | `STARTUP_H`, `ABOUT_H` | 52, 64 | Tray icon and Start with Windows cards (one each), update card. |
 | `SUMMARY_H`, `CHART_H` | 72, 188 | Details view cards. |
 

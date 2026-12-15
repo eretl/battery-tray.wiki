@@ -52,12 +52,13 @@ order as keyboard focus, then adds static text:
 | --- | --- | --- |
 | `Pin(i)` (device card) | push button | "Logitech G305: 90%, About 4 h left"; *pressed* when pinned; description: the pin hint. |
 | `Details(i)` | push button | "*Device*: Details". |
+| `DeviceSettings(i)` | push button | "*Device*: Settings". |
 | `Refresh`, `OpenSettings`, `Back` | push button | Their labels. |
 | `Show(i)` | check button | "*Device*: Show"; *checked* when shown. |
-| `Expand(i)` | push button | "*Device*: Notifications and tray icon"; *expanded* / *collapsed*; action Expand / Collapse; description "Low battery: 20%. When fully charged: Off. Keep tray icon when disconnected: On." |
+| `Expand(i)` | push button | "*Device*: Settings"; *expanded* / *collapsed*; action Expand / Collapse; description "Low battery: 20%. When fully charged: Off. Tray icon: Number. Keep tray icon when disconnected: On." The controls inside have their group (Notifications or Settings) as description. |
 | `Alerts(i)` | combo box | "*Device*: Low battery"; value "20%" or "Off"; *has popup*. |
 | `Remove(i)` | push button | "*Device*: Remove device"; *has popup*; description: what removing does. |
-| `TrayStyle` | combo box | "Tray icon"; value "Number" or "Ring"; *has popup*. |
+| `TrayStyle(i)` | combo box | "*Device*: Tray icon"; value "Number" or "Ring"; *has popup*. |
 | `FullCharge(i)`, `KeepOffline(i)`, `Startup` | check button | Their labels; *checked* when on. |
 | `Update` | push button | What a press does ("Check for updates", "Update 1.2.0"…); description: version and status. |
 | status line (main) | static text | "Updated 22:58" or "Refreshing…". |
