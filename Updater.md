@@ -44,7 +44,8 @@ it.
   It returns the body or the HTTP status.
 - **Answer**: `parse_release` takes `tag_name` and, per asset (`parse_assets`), its
   `browser_download_url` and `digest` (`sha256:<hex>`, which GitHub computes when a file
-  is uploaded) from the JSON with a minimal string scanner (`json_strings`); GitHub's
+  is uploaded) from the JSON with a minimal string scanner (`json_strings`, `string_value`; each URL's
+value is read in place, so parsing is linear in the size of the answer); GitHub's
   values for these fields contain no escapes. The setup is the asset ending
   `-setup.exe`, the portable exe the one named `BatteryTray.exe`. An asset is used only
   if its URL is in this repository's releases

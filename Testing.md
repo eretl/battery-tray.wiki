@@ -73,7 +73,7 @@ on a desktop PC, so slower CI machines pass but a regression does not:
 | All built-in icons parsed | < 1 ms | 5 ms |
 | Estimate over a week of samples | < 0.1 ms | 0.5 ms |
 | Recording 20 devices | < 25 µs | 100 µs |
-| Release JSON with 200 assets | < 1 ms | 5 ms |
+| Release JSON with 200 assets | 0.14 ms | 1 ms |
 | SHA-256 of 4 MB | ~ 10 ms | 200 ms |
 
 Memory (`resources.rs`, `PERF_REPORT=1` prints it): a 32 px tray icon peaks at 60 KB
@@ -101,7 +101,9 @@ When the suite was written it found, and these were fixed:
   device on a full-height canvas and copied out the visible part: 58 ms and about
   29 MB per frame with 50 devices. Only visible cards are drawn now (15 ms, 8.9 MB).
   And `icons::get` allocated 4 times per lookup, for every row of every frame; a
-  resolved lookup allocates nothing now.
+  resolved lookup allocates nothing now. The release parser read the rest of the answer
+  again for every asset (quadratic): 2.8–5.7 ms for 200 assets, now 0.14 ms; this also
+  made the test flaky on GitHub's build machines.
 
 ## Adding tests
 
