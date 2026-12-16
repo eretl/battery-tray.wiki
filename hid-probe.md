@@ -35,7 +35,7 @@ release without installing Battery Tray.
 | `list_all` | No VID: every HID collection, deduplicated, grouped by VID:PID with manufacturer and product, vendor-specific usage pages (≥ `FF00`) marked. Then `windevices::list`. |
 | `run` | With a VID: lists the matching collections, numbered `[N]`, and opens each (keyboards and mice can't be opened: Windows owns them). Then the optional feature read and command, then `record`. |
 | `send` | Writes an output report. Windows rejects a report that isn't the collection's exact length, so a short command is retried padded with zeros to common lengths (7, 8, 9, 17, 20, 21, 32, 33, 64, 65). |
-| `record` | Reads all open collections for the given seconds (5 ms timeouts, round-robin); prints the first 6 reports of each kind (collection, report ID, byte 2) and a count per kind. |
+| `record` | Reads all open collections for the given seconds (5 ms timeouts, round-robin, at most 32 reports from a collection per round: a controller reports all the time, and before 1.1.1 one kept the recording from ever ending); prints the first 6 reports of each kind (collection, report ID, byte 2) and a count per kind. |
 | `main` | Prints the output, saves it (default `hid-probe.txt`), and when started without arguments (double-click) waits for Enter before closing. |
 
 ### `src/windevices.rs`

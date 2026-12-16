@@ -27,8 +27,8 @@ pub trait Provider: Send {
 "headset", "buds", "arctis" → headset; "mouse" → mouse; "keyboard" → keyboard), for
 devices that only report a name (Bluetooth).
 
-`providers()` returns the add-ins in display order: the HID devices, then Valve
-(experimental), then Bluetooth. `poll_all` polls them all at once, each on its own thread (scoped, joined
+`providers()` returns the add-ins in display order: the HID devices, then Valve,
+then Bluetooth. `poll_all` polls them all at once, each on its own thread (scoped, joined
 before it returns), so a device that is slow to answer doesn't hold up the others; it
 concatenates their readings in add-in order and cleans every
 name (`clean_name`): names come from the devices (a Bluetooth device can call itself
@@ -187,22 +187,42 @@ configuration:
 
 Bluetooth doesn't say whether a device is charging, so `charging` is always false.
 
-## Valve add-in (`valve.rs`, experimental)
+## Valve add-in (`valve.rs`)
 
-For Valve controllers (VID `28DE`) on USB or their wireless dongle. They don't answer
-queries; they send status reports by themselves. On `live` polls the add-in opens each
-vendor collection ("channel": the wired controller, or each dongle slot), listens up to
-1.5 s in all (reading at most 32 reports from a channel before moving to the next, so a
-device that keeps sending other reports can't hold the loop) for:
+For Valve controllers (VID `28DE`) on USB or their wireless receiver. They don't answer
+queries; they send reports by themselves, and the add-in only listens. On `live` polls
+it opens each vendor collection ("channel": the wired controller, or each receiver
+slot) and listens on all of them at once, reading at most 32 reports from a channel
+before moving to the next (a controller sends input hundreds of times a second and
+can't hold the loop). Two layouts:
 
-- type `0x04` (status): battery percentage at byte 14;
-- type `0x03` (wireless): byte 4, 1 = disconnected, 2 = connected.
+**Steam Controller (2026)** (PIDs `1302` wired, `1303` Bluetooth, `1304`/`1305`
+receivers; checked with a controller on its Puck). The Puck has a controller slot on
+each of interfaces 2–5; its other collections aren't opened. Numbered reports, layout as
+in SDL's `SDL_hidapi_steam_triton.c`:
 
-Reports start `01 00 <type>` (an optional report-ID byte in front is skipped). This is the
-layout the Linux `hid-steam` driver documents for the original Steam Controller; it has
-**not** been tested with hardware, and newer controllers may differ. A channel that
-says nothing keeps its previous value; slots that never reported are left out. Between
-live polls the last readings are returned. The parser has unit tests.
+| Report | Bytes | Meaning |
+| --- | --- | --- |
+| `43` (every ~3.5 s) | 1: charge state, 2: level %, then battery voltage, system voltage… (u16, little-endian) | Charge state 1 on battery, 2 charging, 4 charged. 0 (reset) and 3 (checking the charger) carry no usable level and are skipped. |
+| `79`, `46` | 1: wireless state | 1 = disconnected (shown as not connected), 2 = connected |
+| `42`, `45`, `47` | | Input: a controller is there |
+
+It is listed as "Steam Controller" (numbered when there are several), not under the
+receiver's "Steam Controller Puck" name. Recorded at 64 % while charging:
+`43 02 40 97 0F 8C 0F …` (battery 3.99 V).
+
+**The original Steam Controller** (untested on hardware). Reports start `01 00 <type>`
+(an optional report-ID byte in front is skipped), as the Linux `hid-steam` driver
+documents: type `0x04` (status) has the level at byte 14; type `0x03` (wireless) byte 4,
+1 = disconnected, 2 = connected; type `0x01` is input.
+
+**Timing.** A live read listens up to 4 s, since the battery report comes every ~3.5 s,
+but stops for a channel once it has reported. It also stops for a channel that sent
+nothing at all in its first 300 ms: an empty receiver slot. A connected controller
+makes a live read take 2–3.5 s. Polls between live ones return the last readings at
+once. A channel that says nothing keeps its previous value; slots that never reported
+are left out. The parsers, the slot choice and the naming have unit tests, including
+reports recorded from a real controller.
 
 ## Adding a device
 
