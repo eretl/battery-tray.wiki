@@ -220,8 +220,11 @@ documents: type `0x04` (status) has the level at byte 14; type `0x03` (wireless)
 but stops for a channel once it has reported. It also stops for a channel that sent
 nothing at all in its first 300 ms: an empty receiver slot. A connected controller
 makes a live read take 2–3.5 s. Polls between live ones return the last readings at
-once. A channel that says nothing keeps its previous value; slots that never reported
-are left out. The parsers, the slot choice and the naming have unit tests, including
+once. A channel that sends input but no battery report in time keeps its previous
+value. A slot that sends nothing at all has no controller: if it had one at the last
+live read it shows as disconnected (the receiver sends its "disconnected" report only
+once, usually between reads), and it gets the full 4 s before that is decided; slots
+that never reported are left out. The parsers, the slot choice and the naming have unit tests, including
 reports recorded from a real controller.
 
 ## Adding a device
